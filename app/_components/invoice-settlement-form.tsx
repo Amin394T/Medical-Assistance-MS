@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createInvoiceSettlement, updateInvoiceSettlement } from "@/db/actions/invoiceSettlements";
 import { formatDate } from "@/app/_lib/date-format";
 import { formatMedicalRecordReference } from "@/app/_lib/medical-record-reference";
+import { notify, notifyError } from "@/app/_lib/notifications";
 
 type ProviderOption = { id: number; label: string };
 type ServiceOption = {
@@ -53,8 +54,6 @@ export function InvoiceSettlementForm({ providers, services, settlement }: {
   const [recordFilter, setRecordFilter] = useState("");
   const [providerFilter, setProviderFilter] = useState("");
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const visibleServices = useMemo(() => services.filter((service) => {
     const ref = formatMedicalRecordReference(service.accidentType, service.recordReference).toLowerCase();
     return (!providerId || String(service.serviceProviderId) === providerId) &&
@@ -67,8 +66,6 @@ export function InvoiceSettlementForm({ providers, services, settlement }: {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setPending(true);
-    setError("");
-    setNotice("");
     try {
       const input = {
         serviceProviderId: Number(providerId),
@@ -86,18 +83,16 @@ export function InvoiceSettlementForm({ providers, services, settlement }: {
       } else {
         await createInvoiceSettlement(input);
       }
-      setNotice(settlement ? "Settlement updated." : "Settlement created.");
+      notify(settlement ? "Settlement updated." : "Settlement created.");
       router.refresh();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "The settlement could not be saved.");
+      notifyError(caught, "The settlement could not be saved.");
     } finally {
       setPending(false);
     }
   };
 
   return <form onSubmit={submit} className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-    {error ? <p role="alert" className="rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p> : null}
-    {notice ? <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</p> : null}
     <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {settlement ? <ReadOnlyField label="Reference" value={settlement.reference} /> : null}
       <label className="block"><FieldLabel>Service Provider</FieldLabel><select required value={providerId} disabled={Boolean(settlement?.settled)} onChange={(event) => { setProviderId(event.target.value); setSelectedIds([]); }} className={inputClass}><option value="">Select a provider</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
@@ -117,7 +112,7 @@ export function InvoiceSettlementForm({ providers, services, settlement }: {
       <div className="overflow-x-auto"><table className="w-full min-w-200 text-left text-sm">
         <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">Select</th><th className="px-3 py-3">Service Type</th><th className="px-3 py-3">Provider</th><th className="px-3 py-3">Date</th><th className="px-3 py-3">Payment Amount</th><th className="px-3 py-3">Billing Amount</th><th className="px-3 py-3">Tax Rate</th></tr></thead>
         <tbody className="divide-y divide-slate-100">{visibleServices.map((service) => <tr key={service.id}>
-          <td className="px-3 py-3"><input type="checkbox" checked={selectedIds.includes(service.id)} disabled={Boolean(settlement?.settled)} onChange={(event) => toggle(service.id, event.target.checked)} aria-label={`Select service ${service.serviceType}`} className="h-4 w-4 accent-teal-700" /></td>
+          <td className="px-3 py-3"><input type="checkbox" checked={selectedIds.includes(service.id)} disabled={Boolean(settlement?.settled)} onChange={(event) => toggle(service.id, event.target.checked)} className="h-4 w-4 accent-teal-700" /></td>
           <td className="px-3 py-3">{service.serviceType}</td><td className="px-3 py-3">{service.serviceProvider}</td><td className="px-3 py-3">{formatDate(service.date)}</td><td className="px-3 py-3">{service.paymentAmount.toFixed(2)}</td><td className="px-3 py-3">{service.billingAmount.toFixed(2)}</td><td className="px-3 py-3">{service.taxRate}</td>
         </tr>)}
         {!visibleServices.length ? <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-500">{providerId ? "No services are available for this provider." : "Select a service provider to view services."}</td></tr> : null}</tbody>

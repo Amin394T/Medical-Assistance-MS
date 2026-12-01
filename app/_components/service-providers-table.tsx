@@ -12,6 +12,7 @@ import {
   updateServiceProvider,
 } from "@/db/actions/serviceProviders";
 import type { listServiceProviders } from "@/db/actions/serviceProviders";
+import { notify, notifyError } from "@/app/_lib/notifications";
 
 type ProviderRow = Awaited<ReturnType<typeof listServiceProviders>>[number];
 type ProviderDraft = { label: string; profile: string; contactName: string; phone: string; email: string };
@@ -43,10 +44,8 @@ export function ServiceProvidersTable({ rows, profiles }: { rows: ProviderRow[];
   const [sorting, setSorting] = useState<SortingState>([{ id: "label", desc: false }]);
   const [drafts, setDrafts] = useState<Record<string, ProviderDraft>>({});
   const [deleting, setDeleting] = useState<Record<string, boolean>>({});
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<Record<string, boolean>>({});
   const [newDraft, setNewDraft] = useState<ProviderDraft | null>(null);
-  const [newError, setNewError] = useState("");
   const [newSaving, setNewSaving] = useState(false);
 
   const filteredRows = useMemo(() => rows.filter((row) =>
@@ -66,18 +65,17 @@ export function ServiceProvidersTable({ rows, profiles }: { rows: ProviderRow[];
   };
   const startCreate = () => {
     setNewDraft({ label: "", profile: profiles[0] ?? "", contactName: "", phone: "", email: "" });
-    setNewError("");
   };
   const saveNew = async () => {
     if (!newDraft) return;
     setNewSaving(true);
-    setNewError("");
     try {
       await createServiceProvider(toProviderValues(newDraft));
       setNewDraft(null);
+      notify("Healthcare provider created.");
       router.refresh();
     } catch (error) {
-      setNewError(errorMessage(error));
+      notifyError(error, "The provider could not be saved.");
     } finally {
       setNewSaving(false);
     }
@@ -87,17 +85,18 @@ export function ServiceProvidersTable({ rows, profiles }: { rows: ProviderRow[];
     const draft = drafts[key];
     if (!draft) return;
     setSaving((current) => ({ ...current, [key]: true }));
-    setErrors((current) => ({ ...current, [key]: "" }));
     try {
       if (deleting[key]) {
         await deleteServiceProvider(row.id);
+        notify("Healthcare provider deleted.");
       } else {
         await updateServiceProvider(row.id, { id: row.id, ...toProviderValues(draft) });
+        notify("Healthcare provider updated.");
       }
       clearRowState(key);
       router.refresh();
     } catch (error) {
-      setErrors((current) => ({ ...current, [key]: errorMessage(error) }));
+      notifyError(error, "The provider could not be saved.");
     } finally {
       setSaving((current) => ({ ...current, [key]: false }));
     }
@@ -105,7 +104,6 @@ export function ServiceProvidersTable({ rows, profiles }: { rows: ProviderRow[];
   const clearRowState = (key: string) => {
     setDrafts((current) => omit(current, key));
     setDeleting((current) => omit(current, key));
-    setErrors((current) => omit(current, key));
   };
 
   return <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -116,14 +114,14 @@ export function ServiceProvidersTable({ rows, profiles }: { rows: ProviderRow[];
     </div>
     <div className="overflow-x-auto">
       <table className="w-full min-w-max border-collapse text-left text-sm">
-        <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">{table.getHeaderGroups().map((group) => <tr key={group.id}><th scope="col" className="px-5 py-3"><span className="sr-only">Actions</span></th>{group.headers.map((header) => { const sorted = header.column.getIsSorted(); return <th key={header.id} scope="col" aria-sort={sorted === false ? "none" : sorted === "asc" ? "ascending" : "descending"} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => toggleSort(header.column.id)} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} />{sortIcon(sorted)}</button></th>; })}</tr>)}</thead>
+        <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">{table.getHeaderGroups().map((group) => <tr key={group.id}><th className="px-5 py-3"></th>{group.headers.map((header) => { const sorted = header.column.getIsSorted(); return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => toggleSort(header.column.id)} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} />{sortIcon(sorted)}</button></th>; })}</tr>)}</thead>
         <tbody className="divide-y divide-slate-100">
-          {newDraft ? <tr className="bg-teal-50/50"><td className="whitespace-nowrap px-5 py-3 align-top"><div className="flex gap-2"><button type="button" aria-label="Save new provider" title="Save" onClick={() => void saveNew()} disabled={newSaving} className="rounded-md bg-teal-700 p-1.5 text-white hover:bg-teal-800 disabled:opacity-50"><Save className="h-4 w-4" /></button><button type="button" aria-label="Cancel provider creation" title="Cancel" onClick={() => { setNewDraft(null); setNewError(""); }} disabled={newSaving} className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-100"><X className="h-4 w-4" /></button></div>{newError ? <p role="alert" className="mt-2 max-w-48 whitespace-normal text-xs text-rose-700">{newError}</p> : null}</td>
-            <td className="px-3 py-3"><input aria-label="Label" value={newDraft.label} onChange={(event) => setNewDraft({ ...newDraft, label: event.target.value })} className={inputClass} /></td>
+          {newDraft ? <tr className="bg-teal-50/50"><td className="whitespace-nowrap px-5 py-3 align-top"><div className="flex gap-2"><button type="button" title="Save" onClick={() => void saveNew()} disabled={newSaving} className="rounded-md bg-teal-700 p-1.5 text-white hover:bg-teal-800 disabled:opacity-50"><Save className="h-4 w-4" /></button><button type="button" title="Cancel" onClick={() => setNewDraft(null)} disabled={newSaving} className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-100"><X className="h-4 w-4" /></button></div></td>
+            <td className="px-3 py-3"><input value={newDraft.label} onChange={(event) => setNewDraft({ ...newDraft, label: event.target.value })} className={inputClass} /></td>
             <td className="px-3 py-3"><ProfileInput value={newDraft.profile} profiles={profiles} onChange={(profile) => setNewDraft({ ...newDraft, profile })} /></td>
-            <td className="px-3 py-3"><input aria-label="Contact Name" value={newDraft.contactName} onChange={(event) => setNewDraft({ ...newDraft, contactName: event.target.value })} className={inputClass} /></td>
-            <td className="px-3 py-3"><input aria-label="Phone" value={newDraft.phone} onChange={(event) => setNewDraft({ ...newDraft, phone: event.target.value })} className={inputClass} /></td>
-            <td className="px-3 py-3"><input type="email" aria-label="Email" value={newDraft.email} onChange={(event) => setNewDraft({ ...newDraft, email: event.target.value })} className={inputClass} /></td>
+            <td className="px-3 py-3"><input value={newDraft.contactName} onChange={(event) => setNewDraft({ ...newDraft, contactName: event.target.value })} className={inputClass} /></td>
+            <td className="px-3 py-3"><input value={newDraft.phone} onChange={(event) => setNewDraft({ ...newDraft, phone: event.target.value })} className={inputClass} /></td>
+            <td className="px-3 py-3"><input type="email" value={newDraft.email} onChange={(event) => setNewDraft({ ...newDraft, email: event.target.value })} className={inputClass} /></td>
           </tr> : null}
           {!table.getRowModel().rows.length && !newDraft ? <tr><td colSpan={columns.length + 1} className="px-5 py-16 text-center text-sm text-slate-500">No healthcare providers match these filters.</td></tr> : table.getRowModel().rows.map((row) => {
             const provider = row.original;
@@ -134,12 +132,12 @@ export function ServiceProvidersTable({ rows, profiles }: { rows: ProviderRow[];
             const updateDraft = (patch: Partial<ProviderDraft>) => setDrafts((current) => ({ ...current, [key]: { ...values, ...patch } }));
             return <tr key={row.id} className={`transition-colors hover:bg-teal-50/40 ${markedForDeletion ? "bg-rose-50 text-rose-800" : ""}`}>
               <td className="whitespace-nowrap px-5 py-3 align-middle"><div className="flex gap-2">{draft
-                ? <><button type="button" aria-label="Save provider changes" title="Save" onClick={() => void saveRow(provider)} disabled={saving[key]} className="rounded-md bg-teal-700 p-1.5 text-white hover:bg-teal-800 disabled:opacity-50"><Save className="h-4 w-4" /></button><button type="button" aria-label="Mark provider for deletion" title="Delete" onClick={() => setDeleting((current) => ({ ...current, [key]: !markedForDeletion }))} disabled={saving[key] || markedForDeletion} className="rounded-md border border-rose-200 p-1.5 text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="h-4 w-4" /></button><button type="button" aria-label="Cancel provider editing" title="Cancel" onClick={() => clearRowState(key)} disabled={saving[key]} className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-100"><X className="h-4 w-4" /></button></>
-                : <button type="button" aria-label="Edit provider" title="Edit" onClick={() => { setDrafts((current) => ({ ...current, [key]: { label: provider.label, profile: provider.profile, contactName: provider.contactName ?? "", phone: provider.phone, email: provider.email ?? "" } })); setErrors((current) => ({ ...current, [key]: "" })); }} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:border-teal-300 hover:text-teal-700"><SquarePen className="h-4 w-4" /></button>}</div>{errors[key] ? <p role="alert" className="mt-2 max-w-48 whitespace-normal text-xs text-rose-700">{errors[key]}</p> : null}</td>
+                ? <><button type="button" title="Save" onClick={() => void saveRow(provider)} disabled={saving[key]} className="rounded-md bg-teal-700 p-1.5 text-white hover:bg-teal-800 disabled:opacity-50"><Save className="h-4 w-4" /></button><button type="button" title="Delete" onClick={() => setDeleting((current) => ({ ...current, [key]: !markedForDeletion }))} disabled={saving[key] || markedForDeletion} className="rounded-md border border-rose-200 p-1.5 text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="h-4 w-4" /></button><button type="button" title="Cancel" onClick={() => clearRowState(key)} disabled={saving[key]} className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-100"><X className="h-4 w-4" /></button></>
+                : <button type="button" title="Edit" onClick={() => setDrafts((current) => ({ ...current, [key]: { label: provider.label, profile: provider.profile, contactName: provider.contactName ?? "", phone: provider.phone, email: provider.email ?? "" } }))} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:border-teal-300 hover:text-teal-700"><SquarePen className="h-4 w-4" /></button>}</div></td>
               {row.getAllCells().map((cell) => <td key={cell.id} className="max-w-xs whitespace-nowrap px-3 py-3 text-slate-700">{draft
                 ? cell.column.id === "profile"
                   ? <ProfileInput value={values.profile} profiles={profiles} onChange={(profile) => updateDraft({ profile })} />
-                  : <input aria-label={String(cell.column.columnDef.header)} type={cell.column.id === "email" ? "email" : "text"} value={values[cell.column.id as keyof ProviderDraft]} onChange={(event) => updateDraft({ [cell.column.id]: event.target.value })} className={inputClass} />
+                  : <input  type={cell.column.id === "email" ? "email" : "text"} value={values[cell.column.id as keyof ProviderDraft]} onChange={(event) => updateDraft({ [cell.column.id]: event.target.value })} className={inputClass} />
                 : cell.column.id === "profile" ? formatProfile(provider.profile) : (cell.getValue() == null || cell.getValue() === "" ? "—" : String(cell.getValue()))}</td>)}
             </tr>;
           })}
@@ -150,7 +148,7 @@ export function ServiceProvidersTable({ rows, profiles }: { rows: ProviderRow[];
 }
 
 function ProfileInput({ value, profiles, onChange }: { value: string; profiles: string[]; onChange: (value: string) => void }) {
-  return <select aria-label="Profile" value={value} onChange={(event) => onChange(event.target.value)} className={inputClass}>{profiles.map((profile) => <option key={profile} value={profile}>{formatProfile(profile)}</option>)}</select>;
+  return <select  value={value} onChange={(event) => onChange(event.target.value)} className={inputClass}>{profiles.map((profile) => <option key={profile} value={profile}>{formatProfile(profile)}</option>)}</select>;
 }
 
 function formatProfile(profile: string) {
@@ -171,10 +169,6 @@ function omit<T>(record: Record<string, T>, key: string): Record<string, T> {
   const next = { ...record };
   delete next[key];
   return next;
-}
-
-function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "The provider could not be saved.";
 }
 
 function sortIcon(sorted: false | "asc" | "desc") {

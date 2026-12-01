@@ -2,26 +2,23 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
 
 import { updateMedicalRecord } from "@/db/actions/medicalRecords";
 import type { getMedicalRecord } from "@/db/actions/medicalRecords";
 import type { SetMedicalRecord } from "@/db/schemas";
 import { formatDateTime } from "@/app/_lib/date-format";
-import { formatMedicalRecordReference } from "@/app/_lib/medical-record-reference";
+import { notify, notifyError } from "@/app/_lib/notifications";
 
 type MedicalRecordDetails = NonNullable<Awaited<ReturnType<typeof getMedicalRecord>>>;
 
 type MedicalRecordEditFormProps = {
   record: MedicalRecordDetails;
   jobs: string[];
-  created: boolean;
 };
 
-export function MedicalRecordEditForm({ record, jobs, created }: MedicalRecordEditFormProps) {
+export function MedicalRecordEditForm({ record, jobs }: MedicalRecordEditFormProps) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState<{ tone: "error" | "success"; text: string } | null>(null);
 
   return (
     <form className="mb-6 space-y-6" onSubmit={async (event) => {
@@ -29,7 +26,6 @@ export function MedicalRecordEditForm({ record, jobs, created }: MedicalRecordEd
       const form = event.currentTarget;
       const scrollContainer = form.closest("main");
       setPending(true);
-      setNotice(null);
       const data = new FormData(form);
       try {
         const parseDate = (name: string) => {
@@ -57,7 +53,7 @@ export function MedicalRecordEditForm({ record, jobs, created }: MedicalRecordEd
         };
         const updated = await updateMedicalRecord(record.id, values);
         if (!updated) throw new Error("Medical record not found.");
-        setNotice({ tone: "success", text: "Changes saved." });
+        notify("Changes saved.");
         router.refresh();
         if (scrollContainer) {
           scrollContainer.scrollTo({ top: 0, behavior: "smooth" });
@@ -65,14 +61,11 @@ export function MedicalRecordEditForm({ record, jobs, created }: MedicalRecordEd
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
       } catch (error) {
-        setNotice({ tone: "error", text: error instanceof Error ? error.message : "Unable to save changes." });
+        notifyError(error, "Unable to save changes.");
       } finally {
         setPending(false);
       }
     }}>
-      {created ? <div role="status" className="mb-6 flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800"><span>Record {formatMedicalRecordReference(record.accidentType, record.reference)} was created successfully.</span></div> : null}
-      {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
-
       <Section title="01 / Client Data">
         <div className="grid gap-5 md:grid-cols-3">
           <ReadOnly label="Insurance Policy" value={record.policyNumber} />
@@ -155,12 +148,6 @@ function DateTimeField({ name, label, value, required }: { name: string; label: 
 
 function ReadOnly({ label, value }: { label: string; value: string | number | null }) {
   return <div><span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span><div className="flex h-11 items-center rounded-lg border border-slate-200 bg-slate-100 px-3 text-sm text-slate-600">{value ?? "-"}</div></div>;
-}
-
-function Notice({ tone, children }: { tone: "error" | "success"; children: React.ReactNode }) {
-  const success = tone === "success";
-  const Icon = success ? CheckCircle2 : AlertCircle;
-  return <div role={success ? "status" : "alert"} className={`mb-6 flex items-center gap-3 rounded-lg border px-4 py-3 text-sm font-semibold ${success ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-800"}`}><Icon className="h-5 w-5" /><span>{children}</span></div>;
 }
 
 function getStatusReasonLabel(reason: MedicalRecordDetails["statusReason"]) {

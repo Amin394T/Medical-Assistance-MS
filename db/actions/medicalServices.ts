@@ -8,6 +8,10 @@ import { touchMedicalRecord } from "./medicalRecordAudit";
 import { billingInvoices, invoiceSettlements, medicalRecords, medicalServices, serviceProviders, serviceTypes } from "../schemas";
 import type { MedicalService } from "../schemas";
 
+type MedicalServiceUpdate = Pick<MedicalService,
+  "serviceTypeId" | "serviceProviderId" | "date" | "place" | "observation" | "paymentAmount" | "billingAmount" | "taxRate"
+>;
+
 export async function listRecordMedicalServices(recordId: number) {
   const rows = await db.select({
     id: medicalServices.id,
@@ -59,7 +63,7 @@ export async function createRecordMedicalService(recordId: number, values: Recor
   return created;
 }
 
-export async function updateMedicalService(id: number, input: MedicalService) {
+export async function updateMedicalService(id: number, input: MedicalServiceUpdate) {
   const [existing] = await db.select().from(medicalServices).where(eq(medicalServices.id, id));
   if (!existing) return null;
   const [type] = await db.select().from(serviceTypes).where(eq(serviceTypes.id, input.serviceTypeId));

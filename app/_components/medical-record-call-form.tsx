@@ -5,10 +5,10 @@
 
 import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
-import { AlertCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { createMedicalRecord } from "@/db/actions/medicalRecords";
+import { notify, notifyError } from "@/app/_lib/notifications";
 
 type PolicyOption = {
   id: number;
@@ -72,15 +72,12 @@ const initialValues: CallFormValues = {
 
 export function MedicalRecordCallForm({ policies, jobs, displayReportingDate }: MedicalRecordCallFormProps) {
   const router = useRouter();
-  const [submitError, setSubmitError] = useState("");
   const form = useForm({
     defaultValues: {
       ...initialValues,
       reportingDate: toDateTimeInputValue(displayReportingDate),
     },
     onSubmit: async ({ value }) => {
-      setSubmitError("");
-
       try {
         const record = await createMedicalRecord({
           accidentType: value.type,
@@ -98,17 +95,16 @@ export function MedicalRecordCallForm({ policies, jobs, displayReportingDate }: 
           victimPhone: value.victimPhone || null,
           victimJob: value.victimJob || null,
         });
-        router.push(`/assistance/records/${record.id}?created=1`);
+        notify("Medical record created.");
+        router.push(`/assistance/records/${record.id}`);
       } catch (error) {
-        setSubmitError(error instanceof Error ? error.message : "Unable to create the medical record.");
+        notifyError(error, "Unable to create the medical record.");
       }
     },
   });
 
   return (
     <>
-        {submitError ? <Notice icon={<AlertCircle className="h-5 w-5" />} tone="error">{submitError}</Notice> : null}
-
         <form
           className="space-y-6"
           onSubmit={(event) => {
@@ -176,7 +172,7 @@ function PolicyPicker({ field, policies }: { field: RenderableField; policies: P
   const [isOpen, setIsOpen] = useState(false);
   const matches = policies.filter((policy) => `${policy.policyNumber} ${policy.clientCompanyLabel}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 8);
 
-  return <label className="block"><span className="mb-2 block text-sm font-semibold text-slate-700">Insurance Policy<span className="ml-1 text-teal-700">*</span></span><input value={query} onBlur={field.handleBlur} onFocus={() => setIsOpen(true)} onClick={() => setIsOpen(true)} onChange={(event) => { setQuery(event.target.value); setIsOpen(true); field.handleChange(""); }} className={inputClass} placeholder="Search policy number or client" role="combobox" aria-expanded={isOpen && Boolean(query.trim())} aria-controls="policy-picker-options" aria-autocomplete="list" />{isOpen && query.trim() ? <div id="policy-picker-options" role="listbox" className="mt-1 max-h-56 overflow-y-auto border border-slate-200 bg-white shadow-lg">{matches.length ? matches.map((policy) => <button key={policy.id} type="button" role="option" aria-selected={String(policy.id) === String(field.state.value)} onMouseDown={(event) => event.preventDefault()} onClick={() => { field.handleChange(String(policy.id)); setQuery(policy.policyNumber); setIsOpen(false); }} className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm hover:bg-teal-50"><span className="block font-semibold text-slate-900">{policy.policyNumber}</span>  <span className="block text-xs text-slate-500">{policy.clientCompanyLabel}</span></button>) : <p className="px-3 py-2 text-sm text-slate-500">No matching policies.</p>}</div> : null}{field.state.meta.errors[0] ? <span className="mt-1 block text-xs text-rose-600">{String(field.state.meta.errors[0])}</span> : null}</label>;}
+  return <label className="block"><span className="mb-2 block text-sm font-semibold text-slate-700">Insurance Policy<span className="ml-1 text-teal-700">*</span></span><input value={query} onBlur={field.handleBlur} onFocus={() => setIsOpen(true)} onClick={() => setIsOpen(true)} onChange={(event) => { setQuery(event.target.value); setIsOpen(true); field.handleChange(""); }} className={inputClass} placeholder="Search policy number or client" />{isOpen && query.trim() ? <div id="policy-picker-options" className="mt-1 max-h-56 overflow-y-auto border border-slate-200 bg-white shadow-lg">{matches.length ? matches.map((policy) => <button key={policy.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { field.handleChange(String(policy.id)); setQuery(policy.policyNumber); setIsOpen(false); }} className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm hover:bg-teal-50"><span className="block font-semibold text-slate-900">{policy.policyNumber}</span>  <span className="block text-xs text-slate-500">{policy.clientCompanyLabel}</span></button>) : <p className="px-3 py-2 text-sm text-slate-500">No matching policies.</p>}</div> : null}{field.state.meta.errors[0] ? <span className="mt-1 block text-xs text-rose-600">{String(field.state.meta.errors[0])}</span> : null}</label>;}
 
 function getSelectedPolicy(policyId: string, policies: PolicyOption[]) {
   return policies.find((policy) => policy.id === Number(policyId));
@@ -195,10 +191,6 @@ function ReadOnlyField({ label, value }: { label: string; value: string }) {
 
 function FormSection({ title, children }: { title: string; children: React.ReactNode }) {
   return <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"><div className="mb-6 border-b border-slate-100 pb-4"><h2 className="text-lg font-bold text-teal-800">{title}</h2></div>{children}</section>;
-}
-
-function Notice({ icon, tone, children }: { icon: React.ReactNode; tone: "success" | "error"; children: React.ReactNode }) {
-  return <div className={`mb-6 flex items-center gap-3 rounded-lg border px-4 py-3 text-sm font-semibold ${tone === "success" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-800"}`}>{icon}<span>{children}</span></div>;
 }
 
 const inputClass = "h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-100";

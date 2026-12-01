@@ -20,6 +20,7 @@ import {
 import type { SortingState } from "@tanstack/react-table";
 
 import { formatDate, formatDateTime } from "@/app/_lib/date-format";
+import { notifyError } from "@/app/_lib/notifications";
 import { listInsurancePolicyEmployees } from "@/db/actions/insurancePolicies";
 import type { listInsurancePolicies } from "@/db/actions/insurancePolicies";
 
@@ -67,7 +68,7 @@ export function InsurancePoliciesTable({ rows }: { rows: PolicyRow[] }) {
   const [clientCompany, setClientCompany] = useState("");
   const [status, setStatus] = useState("");
   const [sorting, setSorting] = useState<SortingState>([{ id: "statusDate", desc: true }]);
-  const [dialog, setDialog] = useState<{ policyId: number; employees: string[]; loading: boolean; error: string } | null>(null);
+  const [dialog, setDialog] = useState<{ policyId: number; employees: string[]; loading: boolean } | null>(null);
   const [employeeQuery, setEmployeeQuery] = useState("");
 
   const filteredRows = useMemo(() => rows.filter((row) =>
@@ -87,14 +88,13 @@ export function InsurancePoliciesTable({ rows }: { rows: PolicyRow[] }) {
 
   const openEmployees = async (policyId: number) => {
     setEmployeeQuery("");
-    setDialog({ policyId, employees: [], loading: true, error: "" });
+    setDialog({ policyId, employees: [], loading: true });
     try {
       const employees = await listInsurancePolicyEmployees(policyId);
       setDialog((current) => current?.policyId === policyId ? { ...current, employees, loading: false } : current);
     } catch (error) {
-      setDialog((current) => current?.policyId === policyId
-        ? { ...current, loading: false, error: error instanceof Error ? error.message : "Unable to load covered employees." }
-        : current);
+      notifyError(error, "Unable to load covered employees.");
+      setDialog((current) => current?.policyId === policyId ? null : current);
     }
   };
 
@@ -112,7 +112,7 @@ export function InsurancePoliciesTable({ rows }: { rows: PolicyRow[] }) {
             <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               {table.getHeaderGroups().map((group) => <tr key={group.id}>{group.headers.map((header) => {
                 const sorted = header.column.getIsSorted();
-                return <th key={header.id} scope="col" aria-sort={sorted === false ? "none" : sorted === "asc" ? "ascending" : "descending"} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => toggleSort(setSorting, sorting, header.column.id, "statusDate")} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} />{sortIcon(sorted)}</button></th>;
+                return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => toggleSort(setSorting, sorting, header.column.id, "statusDate")} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} />{sortIcon(sorted)}</button></th>;
               })}</tr>)}
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -135,18 +135,17 @@ export function InsurancePoliciesTable({ rows }: { rows: PolicyRow[] }) {
       </div>
 
       {dialog ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setDialog(null); }}>
-        <section role="dialog" aria-modal="true" aria-labelledby="covered-employees-title" className="w-full max-w-xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+        <section  className="w-full max-w-xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
           <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
-            <div><h2 id="covered-employees-title" className="text-lg font-semibold text-slate-900">Covered Employees</h2><p className="mt-1 text-sm text-slate-500">{dialog.loading ? "Loading..." : dialog.error || `${dialog.employees.length} employees`}</p></div>
-            <button type="button" aria-label="Close dialog" onClick={() => setDialog(null)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+            <div><h2 id="covered-employees-title" className="text-lg font-semibold text-slate-900">Covered Employees</h2><p className="mt-1 text-sm text-slate-500">{dialog.loading ? "Loading..." : `${dialog.employees.length} employees`}</p></div>
+            <button type="button" onClick={() => setDialog(null)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button>
           </div>
           <div className="p-5">
-            <label className="relative block"><span className="sr-only">Search covered employees</span><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={employeeQuery} onChange={(event) => setEmployeeQuery(event.target.value)} disabled={dialog.loading || Boolean(dialog.error)} placeholder="Search covered employees" className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100 disabled:opacity-50" /></label>
+            <label className="relative block"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={employeeQuery} onChange={(event) => setEmployeeQuery(event.target.value)} disabled={dialog.loading} placeholder="Search covered employees" className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100 disabled:opacity-50" /></label>
             <ul className="mt-4 max-h-72 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
-              {!dialog.loading && !dialog.error && dialog.employees.filter((employee) => employee.toLowerCase().includes(employeeQuery.trim().toLowerCase())).map((employee, index) => <li key={`${employee}-${index}`} className="px-4 py-3 text-sm text-slate-700">{employee}</li>)}
+              {!dialog.loading && dialog.employees.filter((employee) => employee.toLowerCase().includes(employeeQuery.trim().toLowerCase())).map((employee, index) => <li key={`${employee}-${index}`} className="px-4 py-3 text-sm text-slate-700">{employee}</li>)}
               {dialog.loading ? <li className="px-4 py-8 text-center text-sm text-slate-500">Loading covered employees...</li> : null}
-              {dialog.error ? <li role="alert" className="px-4 py-8 text-center text-sm text-rose-700">{dialog.error}</li> : null}
-              {!dialog.loading && !dialog.error && !dialog.employees.some((employee) => employee.toLowerCase().includes(employeeQuery.trim().toLowerCase())) ? <li className="px-4 py-8 text-center text-sm text-slate-500">{dialog.employees.length ? "No employees match your search." : "No covered employees are listed for this policy."}</li> : null}
+              {!dialog.loading && !dialog.employees.some((employee) => employee.toLowerCase().includes(employeeQuery.trim().toLowerCase())) ? <li className="px-4 py-8 text-center text-sm text-slate-500">{dialog.employees.length ? "No employees match your search." : "No covered employees are listed for this policy."}</li> : null}
             </ul>
           </div>
         </section>

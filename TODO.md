@@ -1,27 +1,21 @@
 ## REMINDER
-- invoice cancelling
-- show that "table record is used" instead of foreign key error
++ show that "table record is used" instead of foreign key error
 - fix padding to the right of the dropdown list arrow
 - user authentication
 - server-side input validation
 - document printing from tables
-- make error messages appear as popup notification
++ make error messages appear as popup notification
 + move-off of full row search
-- remove all accessibility stuff
-+ disputed records can still be invoiced
-+ add ID number to table and filtre by manager and ID
-+ record opening fees should be modifiable
-+ add invoices
++ remove all accessibility stuff
 - properly position the delta file import  button on the right
-- default values should show in creation form?
-- accident type to record type
 - reports types
     - fiche de declaration
     - fiche de verification de couverture
     - prise en charge
     - certificats
-+ remove seconds from last updated in form, accident date in grid
-- remove filter form sub-grids, replace with title + no paddings
+- update referencial grid code
++ service date doesn't take default value
++ accident type to record type
 
 
 ## IMPROVEMENTS

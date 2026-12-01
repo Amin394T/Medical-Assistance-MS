@@ -5,6 +5,6 @@ export default {
   out: "./db/migration",
   dialect: "sqlite",
   dbCredentials: {
-    url: "./db/local.db",
+    url: process.env.DATABASE_URL || "db/local.db",
   },
 } satisfies Config;

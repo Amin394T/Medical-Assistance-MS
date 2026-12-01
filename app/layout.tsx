@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { Sidebar } from "./_components/side-bar";
+import { NotificationToasts } from "./_components/notification-toasts";
 import "./globals.css";
 
 
@@ -21,7 +22,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             {children}
           </main>
         </div>
-        
+        <NotificationToasts />
       </body>
     </html>
   );
