@@ -86,8 +86,9 @@ export function InvoiceCollectionForm({ providers, availableInvoices, collection
     }
   };
 
-  return <form onSubmit={submit} className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+  return <form onSubmit={submit} className="space-y-5">
+    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {collection ? <ReadOnlyField label="Reference" value={collection.reference} /> : null}
       <label className="block"><FieldLabel>Insurance Provider</FieldLabel><select required value={providerId} disabled={Boolean(collection?.collected)} onChange={(event) => { setProviderId(event.target.value); setSelectedIds([]); }} className={inputClass}><option value="">Select a provider</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
       {collection ? <ReadOnlyField label="Request Date" value={formatDateTime(collection.requestDate)} /> : null}
@@ -97,16 +98,17 @@ export function InvoiceCollectionForm({ providers, availableInvoices, collection
       <label className="block"><FieldLabel>Bank</FieldLabel><input value={bank} onChange={(event) => setBank(event.target.value)} className={inputClass} /></label>
       <label className="flex items-center gap-2 self-end pb-3 text-sm font-medium text-slate-700"><input type="checkbox" checked={collected} disabled={Boolean(collection?.collected)} onChange={(event) => setCollected(event.target.checked)} className="h-4 w-4 accent-teal-700" />Collected</label>
       <label className="block"><FieldLabel>Collection Date</FieldLabel><input type="date" value={collectionDate} disabled={!collected || Boolean(collection?.collected)} onChange={(event) => setCollectionDate(event.target.value)} className={inputClass} /></label>
-    </div>
+      </div>
+    </section>
 
-    <section>
+    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <h2 className="text-lg font-semibold text-slate-900">Invoices</h2>
         <label className="block w-full max-w-sm"><FieldLabel>Medical Record Reference</FieldLabel><input value={recordFilter} onChange={(event) => setRecordFilter(event.target.value)} className={inputClass} /></label>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-180 text-left text-sm">
-          <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr>
+          <thead className="border-y border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500"><tr>
             <th className="px-3 py-3">Select</th><th className="px-3 py-3">Reference</th><th className="px-3 py-3">Record</th><th className="px-3 py-3">Issue Date</th><th className="px-3 py-3 text-right">Total Amount</th>
           </tr></thead>
           <tbody className="divide-y divide-slate-100">{invoices.map((invoice) => <tr key={invoice.id}>
@@ -117,7 +119,9 @@ export function InvoiceCollectionForm({ providers, availableInvoices, collection
         </table>
       </div>
     </section>
-    <div className="flex justify-end border-t border-slate-100 pt-4"><button type="submit" disabled={pending || !selectedIds.length} className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">{pending ? "Saving..." : collection ? "Save Changes" : "Create Collection"}</button></div>
+    <section className="flex justify-end rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <button type="submit" disabled={pending || !selectedIds.length} className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">{pending ? "Saving..." : collection ? "Save Changes" : "Create Collection"}</button>
+    </section>
   </form>;
 }
 

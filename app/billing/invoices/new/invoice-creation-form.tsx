@@ -53,21 +53,23 @@ export function InvoiceCreationForm({ records }: { records: RecordOption[] }) {
   };
 
   return (
-    <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <label className="block max-w-xl">
-        <span className="mb-2 block text-sm font-semibold text-slate-700">Medical Record</span>
-        <input value={query} onChange={(event) => { setQuery(event.target.value); setSelectedRecord(null); setServices([]); }} placeholder="Search record reference or victim" className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100" />
-        {isOptionsOpen ? <div id="invoice-record-options" className="mt-1 max-h-56 overflow-y-auto border border-slate-200 bg-white shadow-lg">
-          {matches.length ? matches.map((record) => <button key={record.id} type="button" onClick={() => void selectRecord(record)} className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm hover:bg-teal-50">
-            <span className="font-semibold">{formatMedicalRecordReference(record.type, record.reference)}</span>
-            <span className="ml-2 text-slate-500">{[record.victimFirstName, record.victimLastName].filter(Boolean).join(" ")}</span>
-          </button>) : <p className="px-3 py-3 text-sm text-slate-500">No matching records.</p>}
-        </div> : null}
-      </label>
+    <div className="space-y-5">
+      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <label className="block max-w-xl">
+          <span className="mb-2 block text-sm font-semibold text-slate-700">Medical Record</span>
+          <input value={query} onChange={(event) => { setQuery(event.target.value); setSelectedRecord(null); setServices([]); }} placeholder="Search record reference or victim" className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100" />
+          {isOptionsOpen ? <div id="invoice-record-options" className="mt-1 max-h-56 overflow-y-auto border border-slate-200 bg-white shadow-lg">
+            {matches.length ? matches.map((record) => <button key={record.id} type="button" onClick={() => void selectRecord(record)} className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm hover:bg-teal-50">
+              <span className="font-semibold">{formatMedicalRecordReference(record.type, record.reference)}</span>
+              <span className="ml-2 text-slate-500">{[record.victimFirstName, record.victimLastName].filter(Boolean).join(" ")}</span>
+            </button>) : <p className="px-3 py-3 text-sm text-slate-500">No matching records.</p>}
+          </div> : null}
+        </label>
+      </section>
 
-      <div className="overflow-x-auto">
+      <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <table className="w-full min-w-220 text-left text-sm">
-          <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr>
+          <thead className="border-y border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500"><tr>
             <th className="px-3 py-3">Select</th><th className="px-3 py-3">Service Type</th><th className="px-3 py-3">Provider</th><th className="px-3 py-3">Date</th>
             <th className="px-3 py-3">Payment Amount</th><th className="px-3 py-3">Billing Amount</th><th className="px-3 py-3">Tax Rate</th>
           </tr></thead>
@@ -79,10 +81,10 @@ export function InvoiceCreationForm({ records }: { records: RecordOption[] }) {
           {!services.length ? <tr><td colSpan={7} className="px-3 py-10 text-center text-sm text-slate-500">{selectedRecord ? "No uninvoiced services for this record." : "Select a medical record to view uninvoiced services."}</td></tr> : null}
           </tbody>
         </table>
-      </div>
-      <div className="flex justify-end border-t border-slate-100 pt-4">
+      </section>
+      <section className="flex justify-end rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <button type="button" onClick={() => void submit()} disabled={pending || !selectedRecord || !services.some((service) => service.selected)} className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">{pending ? "Creating..." : "Confirm Invoice"}</button>
-      </div>
+      </section>
     </div>
   );
 }

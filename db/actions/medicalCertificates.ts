@@ -6,8 +6,10 @@ import { db } from "../index";
 import { touchMedicalRecord } from "./medicalRecordAudit";
 import { medicalCertificates, serviceProviders } from "../schemas";
 import type { MedicalCertificate, NewMedicalCertificate } from "../schemas";
+import { medicalCertificateInputSchema, positiveIdSchema } from "./validation";
 
 export async function listRecordMedicalCertificates(recordId: number) {
+  recordId = positiveIdSchema.parse(recordId);
   const rows = await db
     .select()
     .from(medicalCertificates)
@@ -21,11 +23,21 @@ export async function listRecordMedicalCertificates(recordId: number) {
 }
 
 export async function createMedicalCertificate(recordId: number, input: NewMedicalCertificate) {
-  validateCertificate(input.dayCount, input.startDate, input.endDate);
+  recordId = positiveIdSchema.parse(recordId);
+  const values = medicalCertificateInputSchema.parse(input);
   return db.transaction((tx) => {
     const [record] = tx
       .insert(medicalCertificates)
-      .values({ ...input, medicalRecordId: recordId })
+      .values({
+        medicalRecordId: recordId,
+        type: values.type,
+        serviceProviderId: values.serviceProviderId,
+        compensationRate: values.compensationRate,
+        dayCount: values.dayCount,
+        startDate: values.startDate,
+        endDate: values.endDate,
+        observation: values.observation,
+      })
       .returning()
       .all();
     if (!record) throw new Error("The medical certificate could not be created.");
@@ -35,7 +47,8 @@ export async function createMedicalCertificate(recordId: number, input: NewMedic
 }
 
 export async function updateMedicalCertificate(id: number, input: MedicalCertificate) {
-  validateCertificate(input.dayCount, input.startDate, input.endDate);
+  id = positiveIdSchema.parse(id);
+  const values = medicalCertificateInputSchema.parse(input);
   return db.transaction((tx) => {
     const [existing] = tx
       .select({ medicalRecordId: medicalCertificates.medicalRecordId })
@@ -46,7 +59,15 @@ export async function updateMedicalCertificate(id: number, input: MedicalCertifi
 
     const [record] = tx
       .update(medicalCertificates)
-      .set(input)
+      .set({
+        type: values.type,
+        serviceProviderId: values.serviceProviderId,
+        compensationRate: values.compensationRate,
+        dayCount: values.dayCount,
+        startDate: values.startDate,
+        endDate: values.endDate,
+        observation: values.observation,
+      })
       .where(eq(medicalCertificates.id, id))
       .returning()
       .all();
@@ -56,18 +77,10 @@ export async function updateMedicalCertificate(id: number, input: MedicalCertifi
 }
 
 export async function deleteMedicalCertificate(id: number) {
+  id = positiveIdSchema.parse(id);
   const [record] = await db
     .delete(medicalCertificates)
     .where(eq(medicalCertificates.id, id))
     .returning();
   return record ?? null;
-}
-
-function validateCertificate(dayCount: number, startDate: Date | null | undefined, endDate: Date | null | undefined) {
-  if (!Number.isInteger(dayCount) || dayCount < 0) {
-    throw new Error("Day count must be a non-negative whole number.");
-  }
-  if (startDate && endDate && startDate > endDate) {
-    throw new Error("End date must be on or after start date.");
-  }
 }

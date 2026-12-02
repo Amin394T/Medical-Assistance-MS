@@ -8,6 +8,12 @@ import { serviceTypes } from "../schemas";
 import type { NewServiceType, ServiceType } from "../schemas";
 import { getGridPage } from "./gridList";
 import type { GridListOptions } from "./gridListTypes";
+import {
+  gridListOptionsSchema,
+  positiveIdSchema,
+  serviceTypeInputSchema,
+  textInputSchema,
+} from "./validation";
 
 export async function listServiceTypes() {
   return db
@@ -18,6 +24,7 @@ export async function listServiceTypes() {
 const SERVICE_TYPE_SORT_KEYS = ["id", "label", "paymentAmount", "billingAmount", "taxRate", "targetProfile"] as const;
 
 export async function listServiceTypesPage(options: GridListOptions = {}) {
+  options = gridListOptionsSchema.parse(options);
   const search = options.search?.trim() ?? "";
   const contains = (value: SQLWrapper) => sql`instr(lower(coalesce(cast(${value} as text), '-')), lower(${search})) > 0`;
   const condition = search
@@ -57,6 +64,7 @@ function isServiceTypeSortKey(value: unknown): value is typeof SERVICE_TYPE_SORT
 }
 
 export async function listProfileServices(profile: string) {
+  profile = textInputSchema.parse(profile);
   return await db
     .select()
     .from(serviceTypes)
@@ -71,38 +79,36 @@ export async function listProfiles() {
 }
 
 export async function createServiceType(input: NewServiceType) {
-  validateAmounts(input);
+  const values = serviceTypeInputSchema.omit({ id: true }).parse(input);
   const [record] = await db
     .insert(serviceTypes)
-    .values(input)
+    .values(values)
     .returning();
   return record;
 }
 
 export async function updateServiceType(id: number, input: ServiceType) {
-  validateAmounts(input);
+  id = positiveIdSchema.parse(id);
+  const values = serviceTypeInputSchema.parse(input);
   const [record] = await db
     .update(serviceTypes)
-    .set(input)
+    .set({
+      label: values.label,
+      paymentAmount: values.paymentAmount,
+      billingAmount: values.billingAmount,
+      taxRate: values.taxRate,
+      targetProfile: values.targetProfile,
+    })
     .where(eq(serviceTypes.id, id))
     .returning();
   return record ?? null;
 }
 
 export async function deleteServiceType(id: number) {
+  id = positiveIdSchema.parse(id);
   const [record] = await db
     .delete(serviceTypes)
     .where(eq(serviceTypes.id, id))
     .returning();
   return record ?? null;
-}
-
-function validateAmounts(input: Pick<ServiceType, "paymentAmount" | "billingAmount" | "taxRate">) {
-  for (const [label, value] of [
-    ["Payment amount", input.paymentAmount],
-    ["Billing amount", input.billingAmount],
-    ["Tax rate", input.taxRate],
-  ] as const) {
-    if (!Number.isFinite(value) || value < 0) throw new Error(`${label} must be a non-negative number.`);
-  }
 }

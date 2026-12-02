@@ -1,9 +1,6 @@
 ## REMINDER
-- fix padding to the right of the dropdown list arrow
 - user authentication
-- server-side input validation
 - document printing from tables
-- properly position the delta file import  button on the right
 - reports types
     - fiche de declaration
     - fiche de verification de couverture

@@ -8,6 +8,13 @@ import { insuranceCommissions, insuranceProviders } from "../schemas";
 import type { NewInsuranceProvider, InsuranceProvider } from "../schemas";
 import { getGridPage } from "./gridList";
 import type { GridListOptions } from "./gridListTypes";
+import {
+  insuranceCommissionInputSchema,
+  insuranceCommissionValueSchema,
+  insuranceProviderInputSchema,
+  gridListOptionsSchema,
+  positiveIdSchema,
+} from "./validation";
 
 export async function listInsuranceProviders() {
   return db.select({
@@ -24,6 +31,7 @@ export async function listInsuranceProviders() {
 }
 
 export async function listInsuranceProviderCommissions(providerId: number) {
+  providerId = positiveIdSchema.parse(providerId);
   const rows = await db.select({
     recordType: insuranceCommissions.recordType,
     commission: insuranceCommissions.commission,
@@ -33,13 +41,14 @@ export async function listInsuranceProviderCommissions(providerId: number) {
 }
 
 export async function updateInsuranceProviderCommissions(providerId: number, items: string[]) {
+  providerId = positiveIdSchema.parse(providerId);
+  items = insuranceCommissionInputSchema.parse(items);
   const types = ["AT", "MD", "VP", "SS", "MP"] as const;
-  if (items.length !== types.length) throw new Error("All record-type commissions must be provided.");
   const commissions = items.map((item, index) => {
     const [type, rawCommission] = item.split("|");
-    const amount = Number(rawCommission);
-    if (type !== types[index] || !Number.isFinite(amount)) throw new Error("Enter a valid commission for each record type.");
-    return { providerId, recordType: type, commission: amount };
+    const value = insuranceCommissionValueSchema.parse({ recordType: type, commission: rawCommission });
+    if (value.recordType !== types[index]) throw new Error("Enter a valid commission for each record type.");
+    return { providerId, ...value };
   });
   await db.transaction((tx) => {
     tx.delete(insuranceCommissions).where(eq(insuranceCommissions.providerId, providerId)).run();
@@ -51,6 +60,7 @@ export async function updateInsuranceProviderCommissions(providerId: number, ite
 const INSURANCE_PROVIDER_SORT_KEYS = ["label", "phone", "email"] as const;
 
 export async function listInsuranceProvidersPage(options: GridListOptions = {}) {
+  options = gridListOptionsSchema.parse(options);
   const search = options.search?.trim() ?? "";
   const contains = (value: SQLWrapper) => sql`instr(lower(coalesce(cast(${value} as text), '-')), lower(${search})) > 0`;
   const condition = search
@@ -88,23 +98,27 @@ function isInsuranceProviderSortKey(value: unknown): value is typeof INSURANCE_P
 }
 
 export async function createInsuranceProvider(input: NewInsuranceProvider) {
+  const values = insuranceProviderInputSchema.omit({ id: true }).parse(input);
   const [record] = await db
     .insert(insuranceProviders)
-    .values(input)
+    .values(values)
     .returning();
   return record;
 }
 
 export async function updateInsuranceProvider(id: number, input: InsuranceProvider) {
+  id = positiveIdSchema.parse(id);
+  const values = insuranceProviderInputSchema.parse(input);
   const [record] = await db
     .update(insuranceProviders)
-    .set({ label: input.label, phone: input.phone, email: input.email })
+    .set({ label: values.label, phone: values.phone, email: values.email })
     .where(eq(insuranceProviders.id, id))
     .returning();
   return record ?? null;
 }
 
 export async function deleteInsuranceProvider(id: number) {
+  id = positiveIdSchema.parse(id);
   const [record] = await db
     .delete(insuranceProviders)
     .where(eq(insuranceProviders.id, id))

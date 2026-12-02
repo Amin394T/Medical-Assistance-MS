@@ -10,6 +10,7 @@ import {
 import { db } from "../index";
 import { invoiceCollections } from "../schemas";
 import { asc, isNotNull } from "drizzle-orm";
+import { billingCashingInputSchema } from "./validation";
 
 export async function listBillingCashings() {
   return listInvoiceCollections();
@@ -34,18 +35,28 @@ export async function createBillingCashing(input: {
   cashed?: boolean | null;
   cashingDate?: Date | null;
 }) {
+  const values = billingCashingInputSchema.parse(input);
   return createInvoiceCollection({
-    ...input,
-    collected: input.cashed === true,
-    collectionDate: input.cashingDate,
+    insuranceProviderId: values.insuranceProviderId,
+    invoiceIds: values.invoiceIds,
+    bank: values.bank,
+    paymentMode: values.paymentMode,
+    paymentReference: values.paymentReference,
+    collected: values.cashed === true,
+    collectionDate: values.cashingDate,
   });
 }
 
 export async function updateBillingCashing(id: number, input: Parameters<typeof createBillingCashing>[0]) {
+  const values = billingCashingInputSchema.parse(input);
   return updateInvoiceCollection(id, {
-    ...input,
-    collected: input.cashed === true,
-    collectionDate: input.cashingDate,
+    insuranceProviderId: values.insuranceProviderId,
+    invoiceIds: values.invoiceIds,
+    bank: values.bank,
+    paymentMode: values.paymentMode,
+    paymentReference: values.paymentReference,
+    collected: values.cashed === true,
+    collectionDate: values.cashingDate,
   });
 }
 

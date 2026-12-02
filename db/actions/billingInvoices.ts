@@ -13,6 +13,12 @@ import {
   serviceProviders,
   serviceTypes,
 } from "../schemas";
+import {
+  invoiceCreateInputSchema,
+  invoiceServiceIdsSchema,
+  nonNegativeAmountSchema,
+  positiveIdSchema,
+} from "./validation";
 
 export async function listBillingInvoices() {
   const rows = await db.select({
@@ -36,6 +42,7 @@ export async function listBillingInvoices() {
 }
 
 export async function listAvailableBillingInvoices(collectionId?: number) {
+  if (collectionId !== undefined) collectionId = positiveIdSchema.parse(collectionId);
   const conditions = collectionId === undefined
     ? isNull(billingInvoices.collectionId)
     : and(isNull(billingInvoices.collectionId), eq(billingInvoices.collectionId, collectionId));
@@ -70,6 +77,7 @@ export async function listInvoiceCreationRecords() {
 }
 
 export async function listUninvoicedServices(recordId: number) {
+  recordId = positiveIdSchema.parse(recordId);
   return db.select({
     id: medicalServices.id,
     medicalRecordId: medicalServices.medicalRecordId,
@@ -90,15 +98,16 @@ export async function createBillingInvoice(
   medicalRecordIdValue: number,
   servicesValue: { id: number; paymentAmount: number; billingAmount: number; taxRate: number }[],
 ) {
-  const medicalRecordId = requiredId(medicalRecordIdValue, "Medical record");
-  if (!Array.isArray(servicesValue) || !servicesValue.length) throw new Error("Select at least one service to invoice.");
-  const services = servicesValue.map((service) => ({
-    id: requiredId(service.id, "Medical service"),
-    paymentAmount: parseAmount(service.paymentAmount, "Payment amount"),
-    billingAmount: parseAmount(service.billingAmount, "Billing amount"),
-    taxRate: parseAmount(service.taxRate, "Tax rate"),
+  const { medicalRecordId, services: parsedServices } = invoiceCreateInputSchema.parse({
+    medicalRecordId: medicalRecordIdValue,
+    services: servicesValue,
+  });
+  const services = parsedServices.map((service) => ({
+    ...service,
+    paymentAmount: roundCurrency(service.paymentAmount),
+    billingAmount: roundCurrency(service.billingAmount),
+    taxRate: roundCurrency(service.taxRate),
   }));
-  if (new Set(services.map(({ id }) => id)).size !== services.length) throw new Error("A service can only be selected once.");
 
   return db.transaction((tx) => {
     const ids = services.map(({ id }) => id);
@@ -138,7 +147,7 @@ export async function createBillingInvoice(
 }
 
 export async function createBillingInvoicesForServices(serviceIds: number[]) {
-  if (!Array.isArray(serviceIds) || serviceIds.length === 0) throw new Error("Select at least one service.");
+  serviceIds = invoiceServiceIdsSchema.parse(serviceIds);
   const rows = await db.select().from(medicalServices).where(inArray(medicalServices.id, serviceIds));
   const groups = new Map<number, typeof rows>();
   for (const row of rows) groups.set(row.medicalRecordId, [...(groups.get(row.medicalRecordId) ?? []), row]);
@@ -149,14 +158,14 @@ export async function createBillingInvoicesForServices(serviceIds: number[]) {
 }
 
 export async function updateBillingInvoice(idValue: number, totalAmountValue: number) {
-  const id = requiredId(idValue, "Invoice");
-  const totalAmount = parseAmount(totalAmountValue, "Total amount");
+  const id = positiveIdSchema.parse(idValue);
+  const totalAmount = roundCurrency(nonNegativeAmountSchema.parse(totalAmountValue));
   const [invoice] = await db.update(billingInvoices).set({ totalAmount }).where(eq(billingInvoices.id, id)).returning();
   return invoice ?? null;
 }
 
 export async function deleteBillingInvoice(idValue: number) {
-  const id = requiredId(idValue, "Invoice");
+  const id = positiveIdSchema.parse(idValue);
   return db.transaction((tx) => {
     const [invoice] = tx.select().from(billingInvoices).where(eq(billingInvoices.id, id)).all();
     if (!invoice) return null;
@@ -165,18 +174,6 @@ export async function deleteBillingInvoice(idValue: number) {
     const [deleted] = tx.delete(billingInvoices).where(eq(billingInvoices.id, id)).returning().all();
     return deleted ?? null;
   });
-}
-
-function requiredId(value: unknown, label: string) {
-  const number = Number(value);
-  if (!Number.isInteger(number) || number < 1) throw new Error(`${label} is required.`);
-  return number;
-}
-
-function parseAmount(value: unknown, label: string) {
-  const number = Number(value);
-  if (!Number.isFinite(number) || number < 0) throw new Error(`${label} must be a non-negative number.`);
-  return roundCurrency(number);
 }
 
 function roundCurrency(value: number) {

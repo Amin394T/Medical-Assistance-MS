@@ -7,6 +7,11 @@ import { eq, inArray } from "drizzle-orm";
 import { db } from "../index";
 import { insurancePolicies, insuranceCoverages, insuranceProviders } from "../schemas";
 import { normalizeEmployeeName } from "./policyEmployeeNames";
+import {
+  employeeDeltaRowSchema,
+  policyDeltaRowSchema,
+  policyDeltaUploadInputSchema,
+} from "./validation";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
@@ -41,16 +46,13 @@ export type PolicyDeltaImportResult = {
 };
 
 export async function uploadPolicyDeltaFiles(formData: FormData): Promise<PolicyDeltaImportResult> {
-  const insuranceProviderId = requiredId(formData.get("insuranceProviderId"), "Insurance provider");
-  const policyFile = formData.get("policyFile");
-  const employeeFileValue = formData.get("employeeFile");
-  if (!(policyFile instanceof File)) throw new Error("Choose an Excel policy delta file.");
-  if (employeeFileValue !== null && !(employeeFileValue instanceof File)) {
-    throw new Error("Choose a valid Excel covered-employee file.");
-  }
-  const employeeFile = employeeFileValue instanceof File && employeeFileValue.size > 0
-    ? employeeFileValue
-    : null;
+  const parsedInput = policyDeltaUploadInputSchema.parse({
+    insuranceProviderId: formData.get("insuranceProviderId"),
+    policyFile: formData.get("policyFile"),
+    employeeFile: formData.get("employeeFile"),
+  });
+  const { insuranceProviderId, policyFile } = parsedInput;
+  const employeeFile = parsedInput.employeeFile && parsedInput.employeeFile.size > 0 ? parsedInput.employeeFile : null;
 
   const [policyWorksheet, employeeWorksheet] = await Promise.all([
     readWorksheet(policyFile, "policy delta"),
@@ -186,7 +188,7 @@ function parsePolicyDeltaRows(worksheet: ExcelJS.Worksheet): PolicyDeltaRow[] {
     const key = normalize(policyNumber);
     if (seenPolicies.has(key)) throw new Error(`Row ${rowNumber}: policy "${policyNumber}" appears more than once.`);
     seenPolicies.add(key);
-    rows.push({
+    rows.push(policyDeltaRowSchema.parse({
       rowNumber,
       policyNumber,
       clientCompany,
@@ -197,7 +199,7 @@ function parsePolicyDeltaRows(worksheet: ExcelJS.Worksheet): PolicyDeltaRow[] {
       type,
       statusDate,
       status,
-    });
+    }));
   }
   return rows;
 }
@@ -215,7 +217,7 @@ function parseEmployeeDeltaRows(worksheet: ExcelJS.Worksheet): EmployeeDeltaRow[
     const policyNumber = cellText(row, headers, "policy");
     const employee = cellText(row, headers, "employee");
     if (!policyNumber || !employee) throw new Error(`Row ${rowNumber}: both "policy" and "employee" are required.`);
-    rows.push({ rowNumber, policyNumber, employee });
+    rows.push(employeeDeltaRowSchema.parse({ rowNumber, policyNumber, employee }));
   }
   return rows;
 }
@@ -286,12 +288,6 @@ function parsePolicyStatus(value: string, rowNumber: number): PolicyStatus {
     case "TERMINATED": return "TRM";
     default: throw new Error(`Row ${rowNumber}: status must be VALID, SUSPENDED, or TERMINATED.`);
   }
-}
-
-function requiredId(value: unknown, label: string) {
-  const number = Number(value);
-  if (!Number.isInteger(number) || number < 1) throw new Error(`${label} is required.`);
-  return number;
 }
 
 function normalize(value: string) {

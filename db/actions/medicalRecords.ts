@@ -9,8 +9,15 @@ import { insurancePolicies, insuranceCoverages, insuranceProviders, medicalRecor
 import type { NewMedicalRecord, SetMedicalRecord } from "../schemas";
 import type { MedicalRecordListOptions, MedicalRecordSortKey } from "./medicalRecordListTypes";
 import { normalizeEmployeeName } from "./policyEmployeeNames";
+import {
+  medicalRecordCreateSchema,
+  medicalRecordListOptionsSchema,
+  medicalRecordUpdateSchema,
+  positiveIdSchema,
+} from "./validation";
 
 export async function listMedicalRecords(options: MedicalRecordListOptions = {}) {
+  options = medicalRecordListOptionsSchema.parse(options);
   const insuranceCompany = alias(insuranceProviders, "insuranceCompany");
   const filters = options.filters;
   const conditions = [];
@@ -94,6 +101,7 @@ export async function listMedicalRecords(options: MedicalRecordListOptions = {})
 }
 
 export async function getMedicalRecord(id: number) {
+  id = positiveIdSchema.parse(id);
   const insuranceCompany = alias(insuranceProviders, "insuranceCompany");
   const [row] = await db
     .select()
@@ -121,6 +129,7 @@ export async function listJobs() {
 }
 
 export async function createMedicalRecord(input: NewMedicalRecord) {
+  input = medicalRecordCreateSchema.parse(input);
   return db.transaction((tx) => {
     const [coverage] = tx
       .select({
@@ -181,9 +190,8 @@ export async function createMedicalRecord(input: NewMedicalRecord) {
 }
 
 export async function updateMedicalRecord(id: number, input: SetMedicalRecord) {
-  if (input.statusReason !== null && input.statusReason !== "SPD" && input.statusReason !== "TRM" && input.statusReason !== "LMT") {
-    throw new Error("Invalid medical-record status reason.");
-  }
+  id = positiveIdSchema.parse(id);
+  input = medicalRecordUpdateSchema.parse(input);
   return db.transaction((tx) => {
     const [existing] = tx
       .select({ policyId: medicalRecords.policyId })
@@ -248,6 +256,7 @@ export async function updateMedicalRecord(id: number, input: SetMedicalRecord) {
 }
 
 export async function deleteMedicalRecord(id: number) {
+  id = positiveIdSchema.parse(id);
   const [record] = await db
     .delete(medicalRecords)
     .where(eq(medicalRecords.id, id))

@@ -21,7 +21,7 @@ export function NotificationToasts() {
       timers.set(id, window.setTimeout(() => {
         setToasts((current) => current.filter((toast) => toast.id !== id));
         timers.delete(id);
-      }, 3000));
+      }, type === "error" ? 6000 : 3000));
     };
     window.addEventListener(notificationEventName, onNotification);
     return () => {
@@ -34,9 +34,9 @@ export function NotificationToasts() {
     {toasts.map((toast) => {
       const success = toast.type === "success";
       const Icon = success ? CheckCircle2 : AlertCircle;
-      return <div key={toast.id} className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm font-medium shadow-lg ${success ? "border-emerald-200 bg-white text-emerald-800" : "border-rose-200 bg-white text-rose-800"}`}>
+      return <div key={toast.id} role={success ? "status" : "alert"} className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm font-medium shadow-lg ${success ? "border-emerald-200 bg-white text-emerald-800" : "border-rose-200 bg-white text-rose-800"}`}>
         <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${success ? "text-emerald-600" : "text-rose-600"}`} />
-        <span>{toast.message}</span>
+        <span className="min-w-0 whitespace-pre-line wrap-break-word">{toast.message}</span>
       </div>;
     })}
   </div>;

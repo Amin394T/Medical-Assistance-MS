@@ -91,8 +91,9 @@ export function InvoiceSettlementForm({ providers, services, settlement }: {
     }
   };
 
-  return <form onSubmit={submit} className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+  return <form onSubmit={submit} className="space-y-5">
+    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {settlement ? <ReadOnlyField label="Reference" value={settlement.reference} /> : null}
       <label className="block"><FieldLabel>Service Provider</FieldLabel><select required value={providerId} disabled={Boolean(settlement?.settled)} onChange={(event) => { setProviderId(event.target.value); setSelectedIds([]); }} className={inputClass}><option value="">Select a provider</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
       <label className="block"><FieldLabel>Reception Date</FieldLabel><input type="date" defaultValue={settlement?.receptionDate ? toDateInputValue(settlement.receptionDate) : toDateInputValue(new Date())} readOnly={Boolean(settlement)} className={inputClass} /></label>
@@ -102,14 +103,15 @@ export function InvoiceSettlementForm({ providers, services, settlement }: {
       <label className="block"><FieldLabel>Bank</FieldLabel><input value={bank} onChange={(event) => setBank(event.target.value)} className={inputClass} /></label>
       <label className="flex items-center gap-2 self-end pb-3 text-sm font-medium text-slate-700"><input type="checkbox" checked={settled} disabled={Boolean(settlement?.settled)} onChange={(event) => setSettled(event.target.checked)} className="h-4 w-4 accent-teal-700" />Settled</label>
       <label className="block"><FieldLabel>Settlement Date</FieldLabel><input type="date" value={settlementDate} disabled={!settled || Boolean(settlement?.settled)} onChange={(event) => setSettlementDate(event.target.value)} className={inputClass} /></label>
-    </div>
-    <section>
+      </div>
+    </section>
+    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-3 grid gap-3 sm:grid-cols-2">
         <label className="block"><FieldLabel>Medical Record Reference</FieldLabel><input value={recordFilter} onChange={(event) => setRecordFilter(event.target.value)} className={inputClass} /></label>
         <label className="block"><FieldLabel>Provider</FieldLabel><input value={providerFilter} onChange={(event) => setProviderFilter(event.target.value)} className={inputClass} /></label>
       </div>
       <div className="overflow-x-auto"><table className="w-full min-w-200 text-left text-sm">
-        <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-3">Select</th><th className="px-3 py-3">Service Type</th><th className="px-3 py-3">Provider</th><th className="px-3 py-3">Date</th><th className="px-3 py-3">Payment Amount</th><th className="px-3 py-3">Billing Amount</th><th className="px-3 py-3">Tax Rate</th></tr></thead>
+        <thead className="border-y border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500"><tr><th className="px-3 py-3">Select</th><th className="px-3 py-3">Service Type</th><th className="px-3 py-3">Provider</th><th className="px-3 py-3">Date</th><th className="px-3 py-3">Payment Amount</th><th className="px-3 py-3">Billing Amount</th><th className="px-3 py-3">Tax Rate</th></tr></thead>
         <tbody className="divide-y divide-slate-100">{visibleServices.map((service) => <tr key={service.id}>
           <td className="px-3 py-3"><input type="checkbox" checked={selectedIds.includes(service.id)} disabled={Boolean(settlement?.settled)} onChange={(event) => toggle(service.id, event.target.checked)} className="h-4 w-4 accent-teal-700" /></td>
           <td className="px-3 py-3">{service.serviceType}</td><td className="px-3 py-3">{service.serviceProvider}</td><td className="px-3 py-3">{formatDate(service.date)}</td><td className="px-3 py-3">{service.paymentAmount.toFixed(2)}</td><td className="px-3 py-3">{service.billingAmount.toFixed(2)}</td><td className="px-3 py-3">{service.taxRate}</td>
@@ -117,7 +119,9 @@ export function InvoiceSettlementForm({ providers, services, settlement }: {
         {!visibleServices.length ? <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-500">{providerId ? "No services are available for this provider." : "Select a service provider to view services."}</td></tr> : null}</tbody>
       </table></div>
     </section>
-    <div className="flex justify-end border-t border-slate-100 pt-4"><button type="submit" disabled={pending || !selectedIds.length} className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">{pending ? "Saving..." : settlement ? "Save Changes" : "Create Settlement"}</button></div>
+    <section className="flex justify-end rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <button type="submit" disabled={pending || !selectedIds.length} className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">{pending ? "Saving..." : settlement ? "Save Changes" : "Create Settlement"}</button>
+    </section>
   </form>;
 }
 

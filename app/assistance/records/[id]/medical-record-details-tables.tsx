@@ -156,9 +156,9 @@ export function MedicalRecordDetailsTables({ recordId, services, certificates, s
               const deleting = deletingServiceIds.includes(row.id);
               const values = draft ?? serviceDraftFromRow(row);
               return <tr key={row.id} className={`transition-colors hover:bg-teal-50/40 ${deleting ? "bg-rose-50 text-rose-800" : ""}`}>
-                <td className="whitespace-nowrap px-5 py-3 align-middle"><div className="flex gap-2">{draft
+                <td className="whitespace-nowrap px-5 py-3 align-middle">{draft
                   ? <ActionButtons saving={savingService === row.id} onSave={() => void saveService(row)} onCancel={() => { setServiceDrafts((current) => omitKey(current, row.id)); setDeletingServiceIds((current) => current.filter((id) => id !== row.id)); }} onDelete={() => setDeletingServiceIds((current) => [...current, row.id])} deleting={deleting} />
-                  : <button type="button" title="Edit" onClick={() => setServiceDrafts((current) => ({ ...current, [row.id]: serviceDraftFromRow(row) }))} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:border-teal-300 hover:text-teal-700"><SquarePen className="h-4 w-4" /></button>}</div></td>
+                  : <button type="button" title="Edit" onClick={() => setServiceDrafts((current) => ({ ...current, [row.id]: serviceDraftFromRow(row) }))} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:border-teal-300 hover:text-teal-700"><SquarePen className="h-4 w-4" /></button>}</td>
                 {draft ? <ServiceFields draft={values} types={serviceTypes} providers={providers} onChange={(patch) => setServiceDrafts((current) => ({ ...current, [row.id]: { ...values, ...patch } }))} /> : <ServiceCells row={row} />}
               </tr>;
             }) : !newService ? <tr><td colSpan={serviceColumns.length + 1} className="px-5 py-12 text-center text-sm text-slate-500">No medical services.</td></tr> : null}
@@ -182,9 +182,9 @@ export function MedicalRecordDetailsTables({ recordId, services, certificates, s
               const deleting = deletingCertificateIds.includes(row.id);
               const values = draft ?? certificateDraftFromRow(row);
               return <tr key={row.id} className={`transition-colors hover:bg-teal-50/40 ${deleting ? "bg-rose-50 text-rose-800" : ""}`}>
-                <td className="whitespace-nowrap px-5 py-3 align-middle"><div className="flex gap-2">{draft
+                <td className="whitespace-nowrap px-5 py-3 align-middle">{draft
                   ? <ActionButtons saving={savingCertificate === row.id} onSave={() => void saveCertificate(row)} onCancel={() => { setCertificateDrafts((current) => omitKey(current, row.id)); setDeletingCertificateIds((current) => current.filter((id) => id !== row.id)); }} onDelete={() => setDeletingCertificateIds((current) => [...current, row.id])} deleting={deleting} />
-                  : <button type="button" title="Edit" onClick={() => setCertificateDrafts((current) => ({ ...current, [row.id]: certificateDraftFromRow(row) }))} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:border-teal-300 hover:text-teal-700"><SquarePen className="h-4 w-4" /></button>}</div></td>
+                  : <button type="button" title="Edit" onClick={() => setCertificateDrafts((current) => ({ ...current, [row.id]: certificateDraftFromRow(row) }))} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:border-teal-300 hover:text-teal-700"><SquarePen className="h-4 w-4" /></button>}</td>
                 {draft ? <CertificateFields draft={values} providers={providers} onChange={(patch) => setCertificateDrafts((current) => ({ ...current, [row.id]: { ...values, ...patch } }))} /> : <CertificateCells row={row} />}
               </tr>;
             }) : !newCertificate ? <tr><td colSpan={certificateColumns.length + 1} className="px-5 py-12 text-center text-sm text-slate-500">No medical certificates.</td></tr> : null}
@@ -251,11 +251,11 @@ function CertificateCells({ row }: { row: CertificateRow }) {
 }
 
 function ActionButtons({ saving, onSave, onCancel, onDelete, deleting }: { saving: boolean; onSave: () => void; onCancel: () => void; onDelete?: () => void; deleting?: boolean }) {
-  return <>
+  return <div className="flex items-center gap-2">
     <button type="button" title="Save" onClick={onSave} disabled={saving} className="rounded-md bg-teal-700 p-1.5 text-white hover:bg-teal-800 disabled:opacity-50"><Save className="h-4 w-4" /></button>
     {onDelete ? <button type="button" title="Delete" onClick={onDelete} disabled={saving || deleting} className="rounded-md border border-rose-200 p-1.5 text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="h-4 w-4" /></button> : null}
     <button type="button" title="Cancel" onClick={onCancel} disabled={saving} className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-50"><X className="h-4 w-4" /></button>
-  </>;
+  </div>;
 }
 
 function SortButton({ label, sort, sortKey, onSort }: { label: string; sort: SortState; sortKey: string; onSort: (state: SortState) => void }) {

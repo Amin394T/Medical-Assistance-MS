@@ -8,6 +8,7 @@ import { serviceProviders, serviceTypes } from "../schemas";
 import type { NewServiceProvider, ServiceProvider } from "../schemas";
 import { getGridPage } from "./gridList";
 import type { GridListOptions } from "./gridListTypes";
+import { gridListOptionsSchema, positiveIdSchema, serviceProviderInputSchema } from "./validation";
 
 export async function listServiceProviders() {
   return db
@@ -24,6 +25,7 @@ const SERVICE_PROVIDER_SORT_KEYS = [
 ] as const;
 
 export async function listServiceProvidersPage(options: GridListOptions = {}) {
+  options = gridListOptionsSchema.parse(options);
   const search = options.search?.trim() ?? "";
   const contains = (value: SQLWrapper) => sql`instr(lower(coalesce(cast(${value} as text), '-')), lower(${search})) > 0`;
   const condition = search
@@ -66,25 +68,35 @@ function isServiceProviderSortKey(value: unknown): value is typeof SERVICE_PROVI
 }
 
 export async function createServiceProvider(input: NewServiceProvider) {
-  await validateProfile(input.profile);
+  const values = serviceProviderInputSchema.omit({ id: true }).parse(input);
+  await validateProfile(values.profile);
   const [record] = await db
     .insert(serviceProviders)
-    .values(input)
+    .values(values)
     .returning();
   return record;
 }
 
 export async function updateServiceProvider(id: number, input: ServiceProvider) {
-  await validateProfile(input.profile);
+  id = positiveIdSchema.parse(id);
+  const values = serviceProviderInputSchema.parse(input);
+  await validateProfile(values.profile);
   const [record] = await db
     .update(serviceProviders)
-    .set(input)
+    .set({
+      label: values.label,
+      profile: values.profile,
+      contactName: values.contactName,
+      phone: values.phone,
+      email: values.email,
+    })
     .where(eq(serviceProviders.id, id))
     .returning();
   return record ?? null;
 }
 
 export async function deleteServiceProvider(id: number) {
+  id = positiveIdSchema.parse(id);
   const [record] = await db
     .delete(serviceProviders)
     .where(eq(serviceProviders.id, id))

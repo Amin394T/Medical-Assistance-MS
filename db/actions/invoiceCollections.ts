@@ -10,6 +10,7 @@ import {
   invoiceCollections,
   medicalRecords,
 } from "../schemas";
+import { invoiceCollectionInputSchema, positiveIdSchema } from "./validation";
 
 export async function listInvoiceCollections() {
   const rows = await db.select({
@@ -34,6 +35,7 @@ export async function listInvoiceCollections() {
 }
 
 export async function getInvoiceCollection(id: number) {
+  id = positiveIdSchema.parse(id);
   const [collection] = await db.select().from(invoiceCollections).where(eq(invoiceCollections.id, id));
   if (!collection) return null;
   const invoices = await db.select({
@@ -52,6 +54,7 @@ export async function getInvoiceCollection(id: number) {
 }
 
 export async function listAvailableCollectionInvoices(collectionId?: number) {
+  if (collectionId !== undefined) collectionId = positiveIdSchema.parse(collectionId);
   return db.select({
     id: billingInvoices.id,
     medicalRecordId: billingInvoices.medicalRecordId,
@@ -109,6 +112,7 @@ export async function createInvoiceCollection(input: CollectionInput) {
 }
 
 export async function updateInvoiceCollection(id: number, input: CollectionInput) {
+  id = positiveIdSchema.parse(id);
   const parsed = parseInput(input);
   return db.transaction((tx) => {
     const [existing] = tx.select().from(invoiceCollections).where(eq(invoiceCollections.id, id)).all();
@@ -140,6 +144,7 @@ export async function updateInvoiceCollection(id: number, input: CollectionInput
 }
 
 export async function deleteInvoiceCollection(id: number) {
+  id = positiveIdSchema.parse(id);
   return db.transaction((tx) => {
     const [existing] = tx.select().from(invoiceCollections).where(eq(invoiceCollections.id, id)).all();
     if (!existing) return null;
@@ -181,19 +186,15 @@ function nextReference(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], 
 }
 
 function parseInput(input: CollectionInput) {
-  const providerId = Number(input.insuranceProviderId);
-  if (!Number.isInteger(providerId) || providerId < 1) throw new Error("Insurance provider is required.");
-  if (!Array.isArray(input.invoiceIds)) throw new Error("Invoices must be selected.");
-  if (input.paymentMode && !["CHQ", "VRM", "CSH"].includes(input.paymentMode)) throw new Error("Invalid payment mode.");
-  if (input.collectionDate && Number.isNaN(input.collectionDate.getTime())) throw new Error("Collection date is invalid.");
+  const values = invoiceCollectionInputSchema.parse(input);
   return {
-    insuranceProviderId: providerId,
-    invoiceIds: input.invoiceIds.map((id) => Number(id)),
-    paymentMode: input.paymentMode ?? null,
-    paymentReference: input.paymentReference?.trim() || null,
-    bank: input.bank?.trim() || null,
-    collected: input.collected === true,
-    collectionDate: input.collectionDate ?? null,
+    insuranceProviderId: values.insuranceProviderId,
+    invoiceIds: values.invoiceIds,
+    paymentMode: values.paymentMode ?? null,
+    paymentReference: values.paymentReference?.trim() || null,
+    bank: values.bank?.trim() || null,
+    collected: values.collected === true,
+    collectionDate: values.collectionDate ?? null,
   };
 }
 

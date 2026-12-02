@@ -50,11 +50,12 @@ export function PolicyDeltaUpload({ providers }: { providers: ProviderOption[] }
           <span className="mt-2 block text-xs text-slate-500">Columns format: policy, employee.</span>
         </label>
 
-        <button type="submit" disabled={pending} className="relative left-[calc(100%-115px)] mt-2 inline-flex justify-end items-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60">
-          <Upload className="h-3.5 w-3.5" />
-          {pending ? "Importing workbooks..." : "Import Files"}
-        </button>
-
+        <div className="flex justify-end pt-2">
+          <button type="submit" disabled={pending} className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60">
+            <Upload className="h-3.5 w-3.5" />
+            {pending ? "Importing workbooks..." : "Import Files"}
+          </button>
+        </div>
       </form>
     </section>
   );

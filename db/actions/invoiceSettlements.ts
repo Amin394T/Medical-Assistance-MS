@@ -4,6 +4,7 @@ import { and, asc, desc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 
 import { db } from "../index";
 import { invoiceSettlements, medicalRecords, medicalServices, serviceProviders, serviceTypes } from "../schemas";
+import { invoiceSettlementInputSchema, positiveIdSchema } from "./validation";
 
 export async function listInvoiceSettlements() {
   const rows = await db.select({
@@ -25,6 +26,7 @@ export async function listInvoiceSettlements() {
 }
 
 export async function listSettlementServices(settlementId?: number) {
+  if (settlementId !== undefined) settlementId = positiveIdSchema.parse(settlementId);
   const conditions = settlementId === undefined
     ? isNull(medicalServices.settlementId)
     : or(isNull(medicalServices.settlementId), eq(medicalServices.settlementId, settlementId));
@@ -50,6 +52,7 @@ export async function listSettlementServices(settlementId?: number) {
 }
 
 export async function getInvoiceSettlement(id: number) {
+  id = positiveIdSchema.parse(id);
   const [settlement] = await db.select().from(invoiceSettlements).where(eq(invoiceSettlements.id, id));
   if (!settlement) return null;
   const services = await db.select({
@@ -109,6 +112,7 @@ export async function createInvoiceSettlement(input: SettlementInput) {
 }
 
 export async function updateInvoiceSettlement(id: number, input: SettlementInput) {
+  id = positiveIdSchema.parse(id);
   const values = parseInput(input);
   return db.transaction((tx) => {
     const [existing] = tx.select().from(invoiceSettlements).where(eq(invoiceSettlements.id, id)).all();
@@ -137,6 +141,7 @@ export async function updateInvoiceSettlement(id: number, input: SettlementInput
 }
 
 export async function deleteInvoiceSettlement(id: number) {
+  id = positiveIdSchema.parse(id);
   return db.transaction((tx) => {
     const [existing] = tx.select().from(invoiceSettlements).where(eq(invoiceSettlements.id, id)).all();
     if (!existing) return null;
@@ -173,22 +178,16 @@ function nextReference(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], 
 }
 
 function parseInput(input: SettlementInput) {
-  const serviceProviderId = Number(input.serviceProviderId);
-  if (!Number.isInteger(serviceProviderId) || serviceProviderId < 1) throw new Error("Service provider is required.");
-  if (!Array.isArray(input.serviceIds)) throw new Error("Services must be selected.");
-  if (input.paymentMode && !["CHQ", "VRM", "CSH"].includes(input.paymentMode)) throw new Error("Invalid payment mode.");
-  for (const [label, date] of [["Reception date", input.receptionDate], ["Settlement date", input.settlementDate]] as const) {
-    if (date && Number.isNaN(date.getTime())) throw new Error(`${label} is invalid.`);
-  }
+  const parsed = invoiceSettlementInputSchema.parse(input);
   return {
-    serviceProviderId,
-    serviceIds: input.serviceIds.map(Number),
-    receptionDate: input.receptionDate ?? null,
-    paymentMode: input.paymentMode ?? null,
-    paymentReference: input.paymentReference?.trim() || null,
-    bank: input.bank?.trim() || null,
-    settled: input.settled === true,
-    settlementDate: input.settlementDate ?? null,
+    serviceProviderId: parsed.serviceProviderId,
+    serviceIds: parsed.serviceIds,
+    receptionDate: parsed.receptionDate ?? null,
+    paymentMode: parsed.paymentMode ?? null,
+    paymentReference: parsed.paymentReference?.trim() || null,
+    bank: parsed.bank?.trim() || null,
+    settled: parsed.settled === true,
+    settlementDate: parsed.settlementDate ?? null,
   };
 }
 
