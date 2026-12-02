@@ -1,6 +1,6 @@
 import { ReceiptText } from "lucide-react";
 
-import { InvoiceCreationForm } from "@/app/_components/invoice-creation-form";
+import { InvoiceCreationForm } from "@/app/billing/invoices/new/invoice-creation-form";
 import { PageHeader } from "@/app/_components/page-header";
 import { listInvoiceCreationRecords } from "@/db/actions/billingInvoices";
 

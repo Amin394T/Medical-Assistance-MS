@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { HandCoins } from "lucide-react";
 
-import { InvoiceSettlementForm } from "@/app/_components/invoice-settlement-form";
+import { InvoiceSettlementForm } from "@/app/billing/settlements/invoice-settlement-form";
 import { PageHeader } from "@/app/_components/page-header";
 import { getInvoiceSettlement, listSettlementServices } from "@/db/actions/invoiceSettlements";
 import { listServiceProviders } from "@/db/actions/serviceProviders";

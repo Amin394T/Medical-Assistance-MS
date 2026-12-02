@@ -17,3 +17,14 @@ export function formatDateTime(value: Date | string) {
   const date = asDate(value);
   return `${formatDate(date)} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
+
+export function toDateInputValue(value: Date | string) {
+  const date = asDate(value);
+  return `${String(date.getFullYear()).padStart(4, "0")}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function toDateTimeInputValue(value: Date | string) {
+  const date = asDate(value);
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 16);
+}

@@ -2,9 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, ChevronsUpDown, RotateCcw, Save, SquarePen, SquarePlus, Trash2, X } from "lucide-react";
+import { RotateCcw, Save, SquarePen, SquarePlus, Trash2, X } from "lucide-react";
 import { createColumnHelper, createSortedRowModel, rowSortingFeature, tableFeatures, useTable } from "@tanstack/react-table";
 import type { SortingState } from "@tanstack/react-table";
+import { omitKey } from "@/app/_lib/object-utils";
+import { toggleSingleSort } from "@/app/_lib/table-sorting";
+import { SortIcon } from "@/app/_components/sort-icon";
 
 import {
   createServiceProvider,
@@ -59,10 +62,6 @@ export function ServiceProvidersTable({ rows, profiles }: { rows: ProviderRow[];
     setProfileFilter("");
     setSorting([{ id: "label", desc: false }]);
   };
-  const toggleSort = (id: string) => {
-    const current = sorting.find((entry) => entry.id === id);
-    setSorting([{ id, desc: current ? !current.desc : false }]);
-  };
   const startCreate = () => {
     setNewDraft({ label: "", profile: profiles[0] ?? "", contactName: "", phone: "", email: "" });
   };
@@ -102,8 +101,8 @@ export function ServiceProvidersTable({ rows, profiles }: { rows: ProviderRow[];
     }
   };
   const clearRowState = (key: string) => {
-    setDrafts((current) => omit(current, key));
-    setDeleting((current) => omit(current, key));
+    setDrafts((current) => omitKey(current, key));
+    setDeleting((current) => omitKey(current, key));
   };
 
   return <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -114,7 +113,7 @@ export function ServiceProvidersTable({ rows, profiles }: { rows: ProviderRow[];
     </div>
     <div className="overflow-x-auto">
       <table className="w-full min-w-max border-collapse text-left text-sm">
-        <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">{table.getHeaderGroups().map((group) => <tr key={group.id}><th className="px-5 py-3"></th>{group.headers.map((header) => { const sorted = header.column.getIsSorted(); return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => toggleSort(header.column.id)} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} />{sortIcon(sorted)}</button></th>; })}</tr>)}</thead>
+        <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">{table.getHeaderGroups().map((group) => <tr key={group.id}><th className="px-5 py-3"></th>{group.headers.map((header) => { const sorted = header.column.getIsSorted(); return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => setSorting(toggleSingleSort(sorting, header.column.id))} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} /><SortIcon direction={sorted} /></button></th>; })}</tr>)}</thead>
         <tbody className="divide-y divide-slate-100">
           {newDraft ? <tr className="bg-teal-50/50"><td className="whitespace-nowrap px-5 py-3 align-top"><div className="flex gap-2"><button type="button" title="Save" onClick={() => void saveNew()} disabled={newSaving} className="rounded-md bg-teal-700 p-1.5 text-white hover:bg-teal-800 disabled:opacity-50"><Save className="h-4 w-4" /></button><button type="button" title="Cancel" onClick={() => setNewDraft(null)} disabled={newSaving} className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-100"><X className="h-4 w-4" /></button></div></td>
             <td className="px-3 py-3"><input value={newDraft.label} onChange={(event) => setNewDraft({ ...newDraft, label: event.target.value })} className={inputClass} /></td>
@@ -165,12 +164,3 @@ function toProviderValues(draft: ProviderDraft) {
   return { label, profile, contactName: draft.contactName.trim() || null, phone, email: draft.email.trim() || null };
 }
 
-function omit<T>(record: Record<string, T>, key: string): Record<string, T> {
-  const next = { ...record };
-  delete next[key];
-  return next;
-}
-
-function sortIcon(sorted: false | "asc" | "desc") {
-  return sorted === "asc" ? <ArrowUp className="h-3.5 w-3.5" /> : sorted === "desc" ? <ArrowDown className="h-3.5 w-3.5" /> : <ChevronsUpDown className="h-3.5 w-3.5 text-slate-300" />;
-}

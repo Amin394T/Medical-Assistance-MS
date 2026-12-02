@@ -1,7 +1,7 @@
 import { ClipboardList } from "lucide-react";
 
 import { loadMedicalRecordList } from "@/app/_lib/medical-record-list";
-import { MedicalRecordsTable } from "@/app/_components/medical-records-table";
+import { MedicalRecordsTable } from "@/app/assistance/records/medical-records-table";
 import { PageHeader } from "@/app/_components/page-header";
 
 export const dynamic = "force-dynamic";

@@ -11,9 +11,11 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import type { SortingState } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import { formatDateTime } from "@/app/_lib/date-format";
+import { toggleSingleSort } from "@/app/_lib/table-sorting";
 import { formatMedicalRecordReference } from "@/app/_lib/medical-record-reference";
+import { SortIcon } from "@/app/_components/sort-icon";
 
 import type { loadMedicalRecordList } from "@/app/_lib/medical-record-list";
 import type { MedicalRecordFilters } from "@/db/actions/medicalRecordListTypes";
@@ -88,8 +90,7 @@ export function MedicalRecordsTable({ records, totalCount, page, pageSize, filte
     router.replace(buildListHref(pathname, EMPTY_FILTERS, 1, "accidentDate", true), { scroll: false });
   };
   const toggleSort = (columnId: string) => {
-    const current = sorting.find((entry) => entry.id === columnId);
-    const nextSort = { id: columnId, desc: current ? !current.desc : columnId === "accidentDate" };
+    const [nextSort] = toggleSingleSort(sorting, columnId, { id: "accidentDate", desc: true });
     setSorting([nextSort]);
     router.replace(buildListHref(pathname, filters, 1, nextSort.id, nextSort.desc), { scroll: false });
   };
@@ -109,7 +110,7 @@ export function MedicalRecordsTable({ records, totalCount, page, pageSize, filte
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-312.5 border-collapse text-left text-sm">
-              <thead className="bg-slate-50 border-y border-slate-200 text-xs uppercase tracking-wide text-slate-500">{table.getHeaderGroups().map((headerGroup) => <tr key={headerGroup.id}>{headerGroup.headers.map((header) => { const sorted = header.column.getIsSorted(); return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold">{header.isPlaceholder ? null : <button type="button" onClick={() => toggleSort(header.column.id)} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-500"><table.FlexRender header={header} />{sorted === "asc" ? <ArrowUp className="h-3.5 w-3.5" /> : sorted === "desc" ? <ArrowDown className="h-3.5 w-3.5" /> : <ChevronsUpDown className="h-3.5 w-3.5 text-slate-300" />}</button>}</th>; })}</tr>)}</thead>
+              <thead className="bg-slate-50 border-y border-slate-200 text-xs uppercase tracking-wide text-slate-500">{table.getHeaderGroups().map((headerGroup) => <tr key={headerGroup.id}>{headerGroup.headers.map((header) => { const sorted = header.column.getIsSorted(); return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold">{header.isPlaceholder ? null : <button type="button" onClick={() => toggleSort(header.column.id)} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-500"><table.FlexRender header={header} /><SortIcon direction={sorted} /></button>}</th>; })}</tr>)}</thead>
               <tbody className="divide-y divide-slate-100">{table.getRowModel().rows.length === 0 ? <tr><td colSpan={columns.length} className="px-5 py-16 text-center text-sm text-slate-500">No Medical Records.</td></tr> : table.getRowModel().rows.map((row) => <tr key={row.id} className="transition-colors hover:bg-teal-50/40">{row.getAllCells().map((cell) => <td key={cell.id} className="whitespace-nowrap px-5 py-4"><table.FlexRender cell={cell} /></td>)}</tr>)}</tbody>
             </table>
           </div>

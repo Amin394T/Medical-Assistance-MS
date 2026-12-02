@@ -2,11 +2,14 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ChevronsUpDown, RotateCcw, SquarePlus } from "lucide-react";
+import { RotateCcw, SquarePlus } from "lucide-react";
 import { createColumnHelper, createSortedRowModel, rowSortingFeature, sortFn_datetime, tableFeatures, useTable } from "@tanstack/react-table";
 import type { SortingState } from "@tanstack/react-table";
 
-import { formatDate } from "@/app/_lib/date-format";
+import { formatDate, toDateInputValue } from "@/app/_lib/date-format";
+import { formatPaymentMode } from "@/app/_lib/payment-modes";
+import { toggleSingleSort } from "@/app/_lib/table-sorting";
+import { SortIcon } from "@/app/_components/sort-icon";
 import type { listInvoiceSettlements } from "@/db/actions/invoiceSettlements";
 
 type SettlementRow = Awaited<ReturnType<typeof listInvoiceSettlements>>[number];
@@ -61,11 +64,6 @@ export function InvoiceSettlementsTable({ rows, providers }: { rows: SettlementR
     setSettled("");
     setSorting([{ id: "receptionDate", desc: true }]);
   };
-  const toggleSort = (id: string) => {
-    const current = sorting.find((entry) => entry.id === id);
-    setSorting([{ id, desc: current ? !current.desc : id === "receptionDate" }]);
-  };
-
   return <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
     <div className="grid gap-3 px-5 py-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       <label className="block"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Reference</span><input value={reference} onChange={(event) => setReference(event.target.value)} className={filterClass} placeholder="Any" /></label>
@@ -76,12 +74,12 @@ export function InvoiceSettlementsTable({ rows, providers }: { rows: SettlementR
     </div>
     <div className="overflow-x-auto">
       <table className="w-full min-w-max border-collapse text-left text-sm">
-        <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">{table.getHeaderGroups().map((group) => <tr key={group.id}>{group.headers.map((header) => { const sorted = header.column.getIsSorted(); return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => toggleSort(header.column.id)} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} />{sortIcon(sorted)}</button></th>; })}</tr>)}</thead>
+        <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">{table.getHeaderGroups().map((group) => <tr key={group.id}>{group.headers.map((header) => { const sorted = header.column.getIsSorted(); return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => setSorting(toggleSingleSort(sorting, header.column.id, { id: "receptionDate", desc: true }))} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} /><SortIcon direction={sorted} /></button></th>; })}</tr>)}</thead>
         <tbody className="divide-y divide-slate-100">{table.getRowModel().rows.length ? table.getRowModel().rows.map((row) => <tr key={row.id} className="transition-colors hover:bg-teal-50/40">{row.getAllCells().map((cell) => {
           if (cell.column.id === "reference") return <td key={cell.id} className="whitespace-nowrap px-5 py-4"><Link href={`/billing/settlements/${row.original.id}`} className="font-semibold text-teal-800 hover:underline">{String(cell.getValue())}</Link></td>;
           if (cell.column.id === "receptionDate" || cell.column.id === "settlementDate") return <td key={cell.id} className="whitespace-nowrap px-5 py-4">{cell.getValue() ? formatDate(cell.getValue() as Date) : "—"}</td>;
           if (cell.column.id === "totalAmount") return <td key={cell.id} className="whitespace-nowrap px-5 py-4">{Number(cell.getValue()).toFixed(2)}</td>;
-          if (cell.column.id === "paymentMode") return <td key={cell.id} className="whitespace-nowrap px-5 py-4">{paymentModeLabel(cell.getValue())}</td>;
+          if (cell.column.id === "paymentMode") return <td key={cell.id} className="whitespace-nowrap px-5 py-4">{formatPaymentMode(cell.getValue())}</td>;
           if (cell.column.id === "settled") return <td key={cell.id} className="whitespace-nowrap px-5 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${cell.getValue() ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-700"}`}>{cell.getValue() ? "Yes" : "No"}</span></td>;
           return <td key={cell.id} className="whitespace-nowrap px-5 py-4 text-slate-700">{cell.getValue() == null ? "—" : String(cell.getValue())}</td>;
         })}</tr>) : <tr><td colSpan={columns.length} className="px-5 py-16 text-center text-sm text-slate-500">No settlements match these filters.</td></tr>}</tbody>
@@ -90,14 +88,3 @@ export function InvoiceSettlementsTable({ rows, providers }: { rows: SettlementR
   </div>;
 }
 
-function paymentModeLabel(value: unknown) {
-  return value === "CHQ" ? "Check" : value === "VRM" ? "Transfer" : value === "CSH" ? "Cash" : "—";
-}
-
-function toDateInputValue(value: Date) {
-  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
-}
-
-function sortIcon(sorted: false | "asc" | "desc") {
-  return sorted === "asc" ? <ArrowUp className="h-3.5 w-3.5" /> : sorted === "desc" ? <ArrowDown className="h-3.5 w-3.5" /> : <ChevronsUpDown className="h-3.5 w-3.5 text-slate-300" />;
-}

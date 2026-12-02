@@ -1,6 +1,6 @@
 import { Activity } from "lucide-react";
 import { listProfiles, listServiceTypes } from "@/db/actions/serviceTypes";
-import { ServiceTypesTable } from "@/app/_components/service-types-table";
+import { ServiceTypesTable } from "@/app/services/definition/service-types-table";
 import { PageHeader } from "@/app/_components/page-header";
 
 export const dynamic = "force-dynamic";

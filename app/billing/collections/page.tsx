@@ -1,7 +1,7 @@
 import { Wallet } from "lucide-react";
 
 import { PageHeader } from "@/app/_components/page-header";
-import { InvoiceCollectionsTable } from "@/app/_components/invoice-collections-table";
+import { InvoiceCollectionsTable } from "@/app/billing/collections/invoice-collections-table";
 import { listInvoiceCollections } from "@/db/actions/invoiceCollections";
 import { listInsuranceProviders } from "@/db/actions/insuranceProviders";
 

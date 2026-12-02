@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createInvoiceSettlement, updateInvoiceSettlement } from "@/db/actions/invoiceSettlements";
-import { formatDate } from "@/app/_lib/date-format";
+import { formatDate, toDateInputValue } from "@/app/_lib/date-format";
 import { formatMedicalRecordReference } from "@/app/_lib/medical-record-reference";
 import { notify, notifyError } from "@/app/_lib/notifications";
+import { paymentModes } from "@/app/_lib/payment-modes";
 
 type ProviderOption = { id: number; label: string };
 type ServiceOption = {
@@ -36,8 +37,6 @@ type SettlementValue = {
   services: ServiceOption[];
 };
 
-const modes = [{ value: "", label: "Not specified" }, { value: "CHQ", label: "Check" }, { value: "VRM", label: "Transfer" }, { value: "CSH", label: "Cash" }] as const;
-
 export function InvoiceSettlementForm({ providers, services, settlement }: {
   providers: ProviderOption[];
   services: ServiceOption[];
@@ -50,7 +49,7 @@ export function InvoiceSettlementForm({ providers, services, settlement }: {
   const [paymentReference, setPaymentReference] = useState(settlement?.paymentReference ?? "");
   const [bank, setBank] = useState(settlement?.bank ?? "");
   const [settled, setSettled] = useState(settlement?.settled ?? false);
-  const [settlementDate, setSettlementDate] = useState(settlement?.settlementDate ? dateInput(settlement.settlementDate) : "");
+  const [settlementDate, setSettlementDate] = useState(settlement?.settlementDate ? toDateInputValue(settlement.settlementDate) : "");
   const [recordFilter, setRecordFilter] = useState("");
   const [providerFilter, setProviderFilter] = useState("");
   const [pending, setPending] = useState(false);
@@ -96,9 +95,9 @@ export function InvoiceSettlementForm({ providers, services, settlement }: {
     <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {settlement ? <ReadOnlyField label="Reference" value={settlement.reference} /> : null}
       <label className="block"><FieldLabel>Service Provider</FieldLabel><select required value={providerId} disabled={Boolean(settlement?.settled)} onChange={(event) => { setProviderId(event.target.value); setSelectedIds([]); }} className={inputClass}><option value="">Select a provider</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
-      <label className="block"><FieldLabel>Reception Date</FieldLabel><input type="date" defaultValue={settlement?.receptionDate ? dateInput(settlement.receptionDate) : dateInput(new Date())} readOnly={Boolean(settlement)} className={inputClass} /></label>
+      <label className="block"><FieldLabel>Reception Date</FieldLabel><input type="date" defaultValue={settlement?.receptionDate ? toDateInputValue(settlement.receptionDate) : toDateInputValue(new Date())} readOnly={Boolean(settlement)} className={inputClass} /></label>
       <ReadOnlyField label="Total Amount" value={total.toFixed(2)} />
-      <label className="block"><FieldLabel>Payment Mode</FieldLabel><select value={paymentMode} onChange={(event) => setPaymentMode(event.target.value as typeof paymentMode)} className={inputClass}>{modes.map((mode) => <option key={mode.value} value={mode.value}>{mode.label}</option>)}</select></label>
+      <label className="block"><FieldLabel>Payment Mode</FieldLabel><select value={paymentMode} onChange={(event) => setPaymentMode(event.target.value as typeof paymentMode)} className={inputClass}>{paymentModes.map((mode) => <option key={mode.value} value={mode.value}>{mode.label}</option>)}</select></label>
       <label className="block"><FieldLabel>Payment Reference</FieldLabel><input value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)} className={inputClass} /></label>
       <label className="block"><FieldLabel>Bank</FieldLabel><input value={bank} onChange={(event) => setBank(event.target.value)} className={inputClass} /></label>
       <label className="flex items-center gap-2 self-end pb-3 text-sm font-medium text-slate-700"><input type="checkbox" checked={settled} disabled={Boolean(settlement?.settled)} onChange={(event) => setSettled(event.target.checked)} className="h-4 w-4 accent-teal-700" />Settled</label>
@@ -128,11 +127,6 @@ function ReadOnlyField({ label, value }: { label: string; value: string | number
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return <span className="mb-2 block text-sm font-semibold text-slate-700">{children}</span>;
-}
-
-function dateInput(value: Date) {
-  const local = new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 10);
 }
 
 const inputClass = "h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100 disabled:bg-slate-50";

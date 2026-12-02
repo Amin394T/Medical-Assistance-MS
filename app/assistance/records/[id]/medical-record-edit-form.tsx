@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { updateMedicalRecord } from "@/db/actions/medicalRecords";
 import type { getMedicalRecord } from "@/db/actions/medicalRecords";
 import type { SetMedicalRecord } from "@/db/schemas";
-import { formatDateTime } from "@/app/_lib/date-format";
+import { formatDateTime, toDateTimeInputValue } from "@/app/_lib/date-format";
 import { notify, notifyError } from "@/app/_lib/notifications";
 
 type MedicalRecordDetails = NonNullable<Awaited<ReturnType<typeof getMedicalRecord>>>;
@@ -79,10 +79,10 @@ export function MedicalRecordEditForm({ record, jobs }: MedicalRecordEditFormPro
 
       <Section title="02 / Accident Data">
         <div className="grid gap-5 md:grid-cols-3">
-          <DateTimeField name="accidentDate" label="Accident Date" value={record.accidentDate} required />
-          <SelectField name="accidentType" label="Accident Type" defaultValue={record.accidentType} required options={[
+          <SelectField name="accidentType" label="Record Type" defaultValue={record.accidentType} required options={[
             ["AT", "Workplace accident"], ["MD", "Illness & pain"], ["VP", "Policy verification"], ["SS", "Special service"], ["MP", "Occupational disease"],
           ]} />
+          <DateTimeField name="accidentDate" label="Accident Date" value={record.accidentDate} required />
           <SelectField name="accidentCause" label="Accident Cause" defaultValue={record.accidentCause ?? ""} options={[
             ["", "Not specified"], ["FAL", "Falling or slipping"], ["EQP", "Machine or equipment"], ["FTG", "Overexertion and fatigue"], ["HZD", "Hazardous substance"], ["VLC", "Workplace violence"], ["OBJ", "Moving objects"],
           ]} />
@@ -143,7 +143,7 @@ function SelectField({ name, label, defaultValue, options, required }: { name: s
 }
 
 function DateTimeField({ name, label, value, required }: { name: string; label: string; value: Date | null; required?: boolean }) {
-  return <TextField name={name} label={label} type="datetime-local" defaultValue={value ? toLocalDateTime(value) : ""} required={required} />;
+  return <TextField name={name} label={label} type="datetime-local" defaultValue={value ? toDateTimeInputValue(value) : ""} required={required} />;
 }
 
 function ReadOnly({ label, value }: { label: string; value: string | number | null }) {
@@ -157,10 +157,6 @@ function getStatusReasonLabel(reason: MedicalRecordDetails["statusReason"]) {
     case "LMT": return "Coverage limited";
     default: return "-";
   }
-}
-
-function toLocalDateTime(value: Date) {
-  return new Date(value.getTime() - value.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
 const inputClass = "h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-100";

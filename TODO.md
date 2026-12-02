@@ -1,21 +1,14 @@
 ## REMINDER
-+ show that "table record is used" instead of foreign key error
 - fix padding to the right of the dropdown list arrow
 - user authentication
 - server-side input validation
 - document printing from tables
-+ make error messages appear as popup notification
-+ move-off of full row search
-+ remove all accessibility stuff
 - properly position the delta file import  button on the right
 - reports types
     - fiche de declaration
     - fiche de verification de couverture
     - prise en charge
     - certificats
-- update referencial grid code
-+ service date doesn't take default value
-+ accident type to record type
 
 
 ## IMPROVEMENTS

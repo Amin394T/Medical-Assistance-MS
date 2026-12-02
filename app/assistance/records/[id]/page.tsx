@@ -5,8 +5,8 @@ import { listRecordMedicalCertificates } from "@/db/actions/medicalCertificates"
 import { listRecordMedicalServices } from "@/db/actions/medicalServices";
 import { listServiceProviders } from "@/db/actions/serviceProviders";
 import { listServiceTypes } from "@/db/actions/serviceTypes";
-import { MedicalRecordEditForm } from "@/app/_components/medical-record-edit-form";
-import { MedicalRecordDetailsTables } from "@/app/_components/medical-record-details-tables";
+import { MedicalRecordEditForm } from "./medical-record-edit-form";
+import { MedicalRecordDetailsTables } from "./medical-record-details-tables";
 import { PageHeader } from "@/app/_components/page-header";
 import { formatMedicalRecordReference } from "@/app/_lib/medical-record-reference";
 

@@ -1,7 +1,7 @@
 import { ReceiptText } from "lucide-react";
 
 import { PageHeader } from "@/app/_components/page-header";
-import { BillingInvoicesTable } from "@/app/_components/billing-invoices-table";
+import { BillingInvoicesTable } from "@/app/billing/invoices/billing-invoices-table";
 import { listBillingInvoices } from "@/db/actions/billingInvoices";
 
 export const dynamic = "force-dynamic";

@@ -2,7 +2,7 @@ import { Ambulance } from "lucide-react";
 
 import { listServiceProviders } from "@/db/actions/serviceProviders";
 import { listProfiles } from "@/db/actions/serviceTypes";
-import { ServiceProvidersTable } from "@/app/_components/service-providers-table";
+import { ServiceProvidersTable } from "@/app/services/providers/service-providers-table";
 import { PageHeader } from "@/app/_components/page-header";
 
 export const dynamic = "force-dynamic";

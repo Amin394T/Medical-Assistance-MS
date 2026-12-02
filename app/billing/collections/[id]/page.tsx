@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Wallet } from "lucide-react";
 
-import { InvoiceCollectionForm } from "@/app/_components/invoice-collection-form";
+import { InvoiceCollectionForm } from "@/app/billing/collections/invoice-collection-form";
 import { PageHeader } from "@/app/_components/page-header";
 import { getInvoiceCollection, listAvailableCollectionInvoices } from "@/db/actions/invoiceCollections";
 import { listInsuranceProviders } from "@/db/actions/insuranceProviders";

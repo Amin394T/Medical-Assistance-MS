@@ -1,5 +1,5 @@
 import { listInsuranceProviders } from "@/db/actions/insuranceProviders";
-import { InsuranceProvidersTable } from "@/app/_components/insurance-providers-table";
+import { InsuranceProvidersTable } from "@/app/insurance/providers/insurance-providers-table";
 import { PageHeader } from "@/app/_components/page-header";
 import { Building2 } from "lucide-react";
 

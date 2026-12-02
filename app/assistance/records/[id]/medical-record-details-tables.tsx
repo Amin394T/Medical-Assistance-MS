@@ -2,14 +2,16 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, ChevronsUpDown, Save, SquarePen, SquarePlus, Trash2, X } from "lucide-react";
+import { Save, SquarePen, SquarePlus, Trash2, X } from "lucide-react";
 
 import { createMedicalCertificate, deleteMedicalCertificate, updateMedicalCertificate } from "@/db/actions/medicalCertificates";
 import type { listRecordMedicalCertificates } from "@/db/actions/medicalCertificates";
 import { createRecordMedicalService, deleteMedicalService, updateMedicalService } from "@/db/actions/medicalServices";
 import type { listRecordMedicalServices } from "@/db/actions/medicalServices";
-import { formatDate } from "@/app/_lib/date-format";
+import { formatDate, toDateInputValue } from "@/app/_lib/date-format";
+import { omitKey } from "@/app/_lib/object-utils";
 import { notify, notifyError } from "@/app/_lib/notifications";
+import { SortIcon } from "@/app/_components/sort-icon";
 
 type ServiceRow = Awaited<ReturnType<typeof listRecordMedicalServices>>[number];
 type CertificateRow = Awaited<ReturnType<typeof listRecordMedicalCertificates>>[number];
@@ -96,7 +98,7 @@ export function MedicalRecordDetailsTables({ recordId, services, certificates, s
         notify(row ? "Service updated." : "Service created.");
       }
       if (row) {
-        setServiceDrafts((current) => omit(current, row.id));
+        setServiceDrafts((current) => omitKey(current, row.id));
         setDeletingServiceIds((current) => current.filter((id) => id !== row.id));
       } else {
         setNewService(null);
@@ -125,7 +127,7 @@ export function MedicalRecordDetailsTables({ recordId, services, certificates, s
         notify(row ? "Medical certificate updated." : "Medical certificate created.");
       }
       if (row) {
-        setCertificateDrafts((current) => omit(current, row.id));
+        setCertificateDrafts((current) => omitKey(current, row.id));
         setDeletingCertificateIds((current) => current.filter((id) => id !== row.id));
       } else {
         setNewCertificate(null);
@@ -155,7 +157,7 @@ export function MedicalRecordDetailsTables({ recordId, services, certificates, s
               const values = draft ?? serviceDraftFromRow(row);
               return <tr key={row.id} className={`transition-colors hover:bg-teal-50/40 ${deleting ? "bg-rose-50 text-rose-800" : ""}`}>
                 <td className="whitespace-nowrap px-5 py-3 align-middle"><div className="flex gap-2">{draft
-                  ? <ActionButtons saving={savingService === row.id} onSave={() => void saveService(row)} onCancel={() => { setServiceDrafts((current) => omit(current, row.id)); setDeletingServiceIds((current) => current.filter((id) => id !== row.id)); }} onDelete={() => setDeletingServiceIds((current) => [...current, row.id])} deleting={deleting} />
+                  ? <ActionButtons saving={savingService === row.id} onSave={() => void saveService(row)} onCancel={() => { setServiceDrafts((current) => omitKey(current, row.id)); setDeletingServiceIds((current) => current.filter((id) => id !== row.id)); }} onDelete={() => setDeletingServiceIds((current) => [...current, row.id])} deleting={deleting} />
                   : <button type="button" title="Edit" onClick={() => setServiceDrafts((current) => ({ ...current, [row.id]: serviceDraftFromRow(row) }))} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:border-teal-300 hover:text-teal-700"><SquarePen className="h-4 w-4" /></button>}</div></td>
                 {draft ? <ServiceFields draft={values} types={serviceTypes} providers={providers} onChange={(patch) => setServiceDrafts((current) => ({ ...current, [row.id]: { ...values, ...patch } }))} /> : <ServiceCells row={row} />}
               </tr>;
@@ -181,7 +183,7 @@ export function MedicalRecordDetailsTables({ recordId, services, certificates, s
               const values = draft ?? certificateDraftFromRow(row);
               return <tr key={row.id} className={`transition-colors hover:bg-teal-50/40 ${deleting ? "bg-rose-50 text-rose-800" : ""}`}>
                 <td className="whitespace-nowrap px-5 py-3 align-middle"><div className="flex gap-2">{draft
-                  ? <ActionButtons saving={savingCertificate === row.id} onSave={() => void saveCertificate(row)} onCancel={() => { setCertificateDrafts((current) => omit(current, row.id)); setDeletingCertificateIds((current) => current.filter((id) => id !== row.id)); }} onDelete={() => setDeletingCertificateIds((current) => [...current, row.id])} deleting={deleting} />
+                  ? <ActionButtons saving={savingCertificate === row.id} onSave={() => void saveCertificate(row)} onCancel={() => { setCertificateDrafts((current) => omitKey(current, row.id)); setDeletingCertificateIds((current) => current.filter((id) => id !== row.id)); }} onDelete={() => setDeletingCertificateIds((current) => [...current, row.id])} deleting={deleting} />
                   : <button type="button" title="Edit" onClick={() => setCertificateDrafts((current) => ({ ...current, [row.id]: certificateDraftFromRow(row) }))} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:border-teal-300 hover:text-teal-700"><SquarePen className="h-4 w-4" /></button>}</div></td>
                 {draft ? <CertificateFields draft={values} providers={providers} onChange={(patch) => setCertificateDrafts((current) => ({ ...current, [row.id]: { ...values, ...patch } }))} /> : <CertificateCells row={row} />}
               </tr>;
@@ -257,16 +259,15 @@ function ActionButtons({ saving, onSave, onCancel, onDelete, deleting }: { savin
 }
 
 function SortButton({ label, sort, sortKey, onSort }: { label: string; sort: SortState; sortKey: string; onSort: (state: SortState) => void }) {
-  const direction = sort.key === sortKey ? sort.desc : false;
-  const Icon = sort.key !== sortKey ? ChevronsUpDown : direction ? ArrowDown : ArrowUp;
-  return <button type="button" onClick={() => onSort({ key: sortKey, desc: sort.key === sortKey ? !sort.desc : false })} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600">{label}<Icon className={`h-3.5 w-3.5 ${sort.key !== sortKey ? "text-slate-300" : ""}`} /></button>;
+  const direction = sort.key === sortKey ? sort.desc ? "desc" : "asc" : false;
+  return <button type="button" onClick={() => onSort({ key: sortKey, desc: sort.key === sortKey ? !sort.desc : false })} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600">{label}<SortIcon direction={direction} /></button>;
 }
 
 function serviceDraftFromRow(row: ServiceRow): ServiceDraft {
   return {
     serviceTypeId: String(row.serviceTypeId),
     serviceProviderId: String(row.serviceProviderId),
-    date: dateInput(row.date),
+    date: toDateInputValue(row.date),
     place: row.place ?? "",
     observation: row.observation ?? "",
     paymentAmount: String(row.paymentAmount),
@@ -280,7 +281,7 @@ function createServiceDraft(types: ServiceTypeOption[]): ServiceDraft {
   return {
     serviceTypeId: type ? String(type.id) : "",
     serviceProviderId: "",
-    date: dateInput(new Date()),
+    date: toDateInputValue(new Date()),
     place: "",
     observation: "",
     paymentAmount: type ? String(type.paymentAmount ?? 0) : "0",
@@ -308,8 +309,8 @@ function certificateDraftFromRow(row: CertificateRow): CertificateDraft {
     serviceProviderId: row.serviceProviderId === null ? "" : String(row.serviceProviderId),
     compensationRate: row.compensationRate === null ? "" : String(row.compensationRate),
     dayCount: String(row.dayCount),
-    startDate: row.startDate ? dateInput(row.startDate) : "",
-    endDate: row.endDate ? dateInput(row.endDate) : "",
+    startDate: row.startDate ? toDateInputValue(row.startDate) : "",
+    endDate: row.endDate ? toDateInputValue(row.endDate) : "",
     observation: row.observation ?? "",
   };
 }
@@ -338,17 +339,6 @@ function compareValues(left: unknown, right: unknown) {
   if (left instanceof Date && right instanceof Date) return left.getTime() - right.getTime();
   if (typeof left === "number" && typeof right === "number") return left - right;
   return String(left ?? "").localeCompare(String(right ?? ""), undefined, { numeric: true, sensitivity: "base" });
-}
-
-function dateInput(value: Date) {
-  const local = new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 10);
-}
-
-function omit<T>(record: Record<number, T>, key: number): Record<number, T> {
-  const next = { ...record };
-  delete next[key];
-  return next;
 }
 
 const certificateTypes = [

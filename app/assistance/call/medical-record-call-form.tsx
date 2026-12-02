@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 
 import { createMedicalRecord } from "@/db/actions/medicalRecords";
 import { notify, notifyError } from "@/app/_lib/notifications";
+import { toDateTimeInputValue } from "@/app/_lib/date-format";
 
 type PolicyOption = {
   id: number;
@@ -131,8 +132,8 @@ export function MedicalRecordCallForm({ policies, jobs, displayReportingDate }: 
 
           <FormSection title="02 / Accident Data">
             <div className="grid gap-5 md:grid-cols-3">
+              <form.Field name="type" children={(field) => <SelectField field={field as unknown as RenderableField} label="Record Type" required options={[{ value: "AT", label: "Workplace accident" }, { value: "MD", label: "Illness & pain" }, { value: "VP", label: "Policy verification" }, { value: "SS", label: "Special service" }, { value: "MP", label: "Occupational disease" }]} />} />
               <Field form={form as unknown as FormRenderer} name="accidentDate" label="Accident Date" required type="datetime-local" />
-              <form.Field name="type" children={(field) => <SelectField field={field as unknown as RenderableField} label="Accident Type" required options={[{ value: "AT", label: "Workplace accident" }, { value: "MD", label: "Illness & pain" }, { value: "VP", label: "Policy verification" }, { value: "SS", label: "Special service" }, { value: "MP", label: "Occupational disease" }]} />} />
               <form.Field name="accidentCause" children={(field) => <SelectField field={field as unknown as RenderableField} label="Accident Cause" options={[{ value: "FAL", label: "Falling or slipping" }, { value: "EQP", label: "Machine or equipment" }, { value: "FTG", label: "Overexertion and fatigue" }, { value: "HZD", label: "Hazardous substance" }, { value: "VLC", label: "Workplace violence" }, { value: "OBJ", label: "Moving objects" }]} placeholder="Select a cause" />} />
               <form.Field name="accidentPlace" children={(field) => <SelectField field={field as unknown as RenderableField} label="Accident Place" options={[{ value: "WKS", label: "Workshop" }, { value: "RUT", label: "Route" }, { value: "OFC", label: "Office" }, { value: "CST", label: "Construction" }]} />} />
               <form.Field name="accidentEvolution" children={(field) => <SelectField field={field as unknown as RenderableField} label="Accident Evolution" required options={[{ value: "INT", label: "Initial" }, { value: "RLP", label: "Relapse" }, { value: "DTH", label: "Death" }, { value: "CMP", label: "Complement" }]} />} />
@@ -176,13 +177,6 @@ function PolicyPicker({ field, policies }: { field: RenderableField; policies: P
 
 function getSelectedPolicy(policyId: string, policies: PolicyOption[]) {
   return policies.find((policy) => policy.id === Number(policyId));
-}
-
-function toDateTimeInputValue(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) throw new RangeError("Cannot initialize an invalid reporting date.");
-  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-  return localDate.toISOString().slice(0, 16);
 }
 
 function ReadOnlyField({ label, value }: { label: string; value: string }) {

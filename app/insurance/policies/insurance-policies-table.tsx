@@ -2,9 +2,6 @@
 
 import { useMemo, useState } from "react";
 import {
-  ArrowDown,
-  ArrowUp,
-  ChevronsUpDown,
   RotateCcw,
   Search,
   X,
@@ -21,6 +18,8 @@ import type { SortingState } from "@tanstack/react-table";
 
 import { formatDate, formatDateTime } from "@/app/_lib/date-format";
 import { notifyError } from "@/app/_lib/notifications";
+import { toggleSingleSort } from "@/app/_lib/table-sorting";
+import { SortIcon } from "@/app/_components/sort-icon";
 import { listInsurancePolicyEmployees } from "@/db/actions/insurancePolicies";
 import type { listInsurancePolicies } from "@/db/actions/insurancePolicies";
 
@@ -112,7 +111,7 @@ export function InsurancePoliciesTable({ rows }: { rows: PolicyRow[] }) {
             <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               {table.getHeaderGroups().map((group) => <tr key={group.id}>{group.headers.map((header) => {
                 const sorted = header.column.getIsSorted();
-                return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => toggleSort(setSorting, sorting, header.column.id, "statusDate")} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} />{sortIcon(sorted)}</button></th>;
+                return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => setSorting(toggleSingleSort(sorting, header.column.id, { id: "statusDate", desc: true }))} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} /><SortIcon direction={sorted} /></button></th>;
               })}</tr>)}
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -154,11 +153,3 @@ export function InsurancePoliciesTable({ rows }: { rows: PolicyRow[] }) {
   );
 }
 
-function toggleSort(setSorting: (sorting: SortingState) => void, sorting: SortingState, id: string, defaultDesc: string) {
-  const current = sorting.find((entry) => entry.id === id);
-  setSorting([{ id, desc: current ? !current.desc : id === defaultDesc }]);
-}
-
-function sortIcon(sorted: false | "asc" | "desc") {
-  return sorted === "asc" ? <ArrowUp className="h-3.5 w-3.5" /> : sorted === "desc" ? <ArrowDown className="h-3.5 w-3.5" /> : <ChevronsUpDown className="h-3.5 w-3.5 text-slate-300" />;
-}

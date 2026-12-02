@@ -1,7 +1,7 @@
 import { HandCoins } from "lucide-react";
 
 import { PageHeader } from "@/app/_components/page-header";
-import { InvoiceSettlementsTable } from "@/app/_components/invoice-settlements-table";
+import { InvoiceSettlementsTable } from "@/app/billing/settlements/invoice-settlements-table";
 import { listInvoiceSettlements } from "@/db/actions/invoiceSettlements";
 import { listServiceProviders } from "@/db/actions/serviceProviders";
 

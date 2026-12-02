@@ -1,7 +1,7 @@
 import { FileSpreadsheet } from "lucide-react";
 
 import { PageHeader } from "@/app/_components/page-header";
-import { PolicyDeltaUpload } from "@/app/_components/policy-delta-upload";
+import { PolicyDeltaUpload } from "@/app/insurance/delta/policy-delta-upload";
 import { listInsuranceProviders } from "@/db/actions/insuranceProviders";
 
 export default async function PolicyUpdatePage() {

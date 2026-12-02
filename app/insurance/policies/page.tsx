@@ -1,5 +1,5 @@
 import { listInsurancePolicies } from "@/db/actions/insurancePolicies";
-import { InsurancePoliciesTable } from "@/app/_components/insurance-policies-table";
+import { InsurancePoliciesTable } from "@/app/insurance/policies/insurance-policies-table";
 import { PageHeader } from "@/app/_components/page-header";
 import { ShieldHalf } from "lucide-react";
 
