@@ -120,11 +120,12 @@ export async function updateInvoiceCollection(id: number, input: CollectionInput
     if (existing.collected && (!parsed.collected || existing.insuranceProviderId !== parsed.insuranceProviderId)) {
       throw new Error("A collected invoice collection cannot be reopened or reassigned.");
     }
-    if (existing.collected) {
-      const currentIds = tx.select({ id: billingInvoices.id }).from(billingInvoices).where(eq(billingInvoices.collectionId, id)).all().map(({ id: invoiceId }) => invoiceId);
-      if (currentIds.length !== parsed.invoiceIds.length || currentIds.some((invoiceId) => !parsed.invoiceIds.includes(invoiceId))) {
-        throw new Error("Invoices cannot be changed after collection is marked collected.");
-      }
+    const currentIds = tx.select({ id: billingInvoices.id }).from(billingInvoices).where(eq(billingInvoices.collectionId, id)).all().map(({ id: invoiceId }) => invoiceId);
+    if (currentIds.length !== parsed.invoiceIds.length || currentIds.some((invoiceId) => !parsed.invoiceIds.includes(invoiceId))) {
+      throw new Error("Invoices cannot be changed after collection creation.");
+    }
+    if (existing.insuranceProviderId !== parsed.insuranceProviderId) {
+      throw new Error("The insurance provider cannot be changed after collection creation.");
     }
     const invoices = getInvoices(tx, parsed.invoiceIds, parsed.insuranceProviderId, id);
     const [updated] = tx.update(invoiceCollections).set({
@@ -137,8 +138,6 @@ export async function updateInvoiceCollection(id: number, input: CollectionInput
       collectionDate: parsed.collectionDate,
     }).where(eq(invoiceCollections.id, id)).returning().all();
     if (!updated) return null;
-    tx.update(billingInvoices).set({ collectionId: null }).where(eq(billingInvoices.collectionId, id)).run();
-    tx.update(billingInvoices).set({ collectionId: id }).where(inArray(billingInvoices.id, parsed.invoiceIds)).run();
     return updated;
   });
 }

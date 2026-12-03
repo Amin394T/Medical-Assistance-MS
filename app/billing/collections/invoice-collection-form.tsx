@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createInvoiceCollection, updateInvoiceCollection } from "@/db/actions/invoiceCollections";
-import { formatDate, formatDateTime, toDateInputValue } from "@/app/_lib/date-format";
+import { Trash2 } from "lucide-react";
+import { createInvoiceCollection, deleteInvoiceCollection, updateInvoiceCollection } from "@/db/actions/invoiceCollections";
+import { formatDate, toDateInputValue } from "@/app/_lib/date-format";
+import { formatBillingReference } from "@/app/_lib/billing-reference";
 import { formatMedicalRecordReference } from "@/app/_lib/medical-record-reference";
 import { notify, notifyError } from "@/app/_lib/notifications";
 import { paymentModes } from "@/app/_lib/payment-modes";
@@ -34,10 +36,11 @@ type CollectionValue = {
   invoices: Omit<InvoiceOption, "insuranceProviderId">[];
 };
 
-export function InvoiceCollectionForm({ providers, availableInvoices, collection }: {
+export function InvoiceCollectionForm({ providers, availableInvoices = [], collection, requestDate }: {
   providers: ProviderOption[];
-  availableInvoices: InvoiceOption[];
+  availableInvoices?: InvoiceOption[];
   collection?: CollectionValue;
+  requestDate: Date;
 }) {
   const router = useRouter();
   const [providerId, setProviderId] = useState(String(collection?.insuranceProviderId ?? ""));
@@ -51,9 +54,9 @@ export function InvoiceCollectionForm({ providers, availableInvoices, collection
   const [pending, setPending] = useState(false);
   const invoices = useMemo(() => {
     const current = collection?.invoices.map((invoice) => ({ ...invoice, insuranceProviderId: collection.insuranceProviderId })) ?? [];
-    const combined = [...current, ...availableInvoices.filter((invoice) => !current.some(({ id }) => id === invoice.id))];
-    return combined.filter((invoice) => String(invoice.insuranceProviderId) === providerId &&
-      formatMedicalRecordReference(invoice.medicalRecordType, invoice.medicalRecordReference).toLowerCase().includes(recordFilter.toLowerCase()));
+    const source = collection ? current : availableInvoices;
+    return source.filter((invoice) => String(invoice.insuranceProviderId) === providerId &&
+      (collection || formatMedicalRecordReference(invoice.medicalRecordType, invoice.medicalRecordReference).toLowerCase().includes(recordFilter.trim().toLowerCase())));
   }, [availableInvoices, collection, providerId, recordFilter]);
   const total = invoices.filter(({ id }) => selectedIds.includes(id)).reduce((sum, invoice) => sum + invoice.totalAmount, 0);
 
@@ -86,12 +89,27 @@ export function InvoiceCollectionForm({ providers, availableInvoices, collection
     }
   };
 
+  const remove = async () => {
+    if (!collection || collection.collected || !window.confirm("Delete this collection?")) return;
+    setPending(true);
+    try {
+      const deleted = await deleteInvoiceCollection(collection.id);
+      if (!deleted) throw new Error("Invoice collection not found.");
+      notify("Collection deleted.");
+      router.push("/billing/collections");
+      router.refresh();
+    } catch (caught) {
+      notifyError(caught, "The collection could not be deleted.");
+    } finally {
+      setPending(false);
+    }
+  };
+
   return <form onSubmit={submit} className="space-y-5">
     <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-      {collection ? <ReadOnlyField label="Reference" value={collection.reference} /> : null}
-      <label className="block"><FieldLabel>Insurance Provider</FieldLabel><select required value={providerId} disabled={Boolean(collection?.collected)} onChange={(event) => { setProviderId(event.target.value); setSelectedIds([]); }} className={inputClass}><option value="">Select a provider</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
-      {collection ? <ReadOnlyField label="Request Date" value={formatDateTime(collection.requestDate)} /> : null}
+      <label className="block"><FieldLabel>Insurance Provider</FieldLabel><select required value={providerId} disabled={Boolean(collection)} onChange={(event) => { setProviderId(event.target.value); setSelectedIds([]); }} className={inputClass}><option value="">Select a provider</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
+      <ReadOnlyField label="Request Date" value={formatDate(collection?.requestDate ?? requestDate)} />
       <ReadOnlyField label="Total Amount" value={total.toFixed(2)} />
       <label className="block"><FieldLabel>Payment Mode</FieldLabel><select value={paymentMode} onChange={(event) => setPaymentMode(event.target.value as typeof paymentMode)} className={inputClass}>{paymentModes.map((mode) => <option key={mode.value} value={mode.value}>{mode.label}</option>)}</select></label>
       <label className="block"><FieldLabel>Payment Reference</FieldLabel><input value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)} className={inputClass} /></label>
@@ -101,32 +119,33 @@ export function InvoiceCollectionForm({ providers, availableInvoices, collection
       </div>
     </section>
 
-    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-lg font-semibold text-slate-900">Invoices</h2>
-        <label className="block w-full max-w-sm"><FieldLabel>Medical Record Reference</FieldLabel><input value={recordFilter} onChange={(event) => setRecordFilter(event.target.value)} className={inputClass} /></label>
+    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex flex-wrap items-end justify-between gap-4 px-5 py-5">
+        <h2 className="text-xl font-bold text-teal-800">Invoices</h2>
+        {!collection ? <label className="block w-full max-w-sm"><FieldLabel>Medical Record</FieldLabel><input value={recordFilter} onChange={(event) => setRecordFilter(event.target.value)} className={inputClass} /></label> : null}
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-180 text-left text-sm">
+        <table className="w-full min-w-180 border-collapse text-left text-sm">
           <thead className="border-y border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500"><tr>
-            <th className="px-3 py-3">Select</th><th className="px-3 py-3">Reference</th><th className="px-3 py-3">Record</th><th className="px-3 py-3">Issue Date</th><th className="px-3 py-3 text-right">Total Amount</th>
+            {collection ? null : <th className="px-5 py-3 font-semibold">Select</th>}<th className="px-5 py-3 font-semibold">Reference</th><th className="px-5 py-3 font-semibold">Record</th><th className="px-5 py-3 font-semibold">Issue Date</th><th className="px-5 py-3 text-right font-semibold">Total Amount</th>
           </tr></thead>
-          <tbody className="divide-y divide-slate-100">{invoices.map((invoice) => <tr key={invoice.id}>
-            <td className="px-3 py-3"><input type="checkbox" checked={selectedIds.includes(invoice.id)} disabled={Boolean(collection?.collected)} onChange={(event) => toggleInvoice(invoice.id, event.target.checked)} className="h-4 w-4 accent-teal-700 disabled:opacity-50" /></td>
-            <td className="px-3 py-3">{invoice.reference}</td><td className="px-3 py-3">{formatMedicalRecordReference(invoice.medicalRecordType, invoice.medicalRecordReference)}</td><td className="px-3 py-3">{formatDate(invoice.issueDate)}</td><td className="px-3 py-3 text-right">{invoice.totalAmount.toFixed(2)}</td>
+          <tbody className="divide-y divide-slate-100">{invoices.map((invoice) => <tr key={invoice.id} className="transition-colors hover:bg-teal-50/40">
+            {collection ? null : <td className="px-5 py-4"><input type="checkbox" checked={selectedIds.includes(invoice.id)} onChange={(event) => toggleInvoice(invoice.id, event.target.checked)} className="h-4 w-4 accent-teal-700" /></td>}
+            <td className="whitespace-nowrap px-5 py-4">{formatBillingReference("invoice", invoice.reference)}</td><td className="whitespace-nowrap px-5 py-4">{formatMedicalRecordReference(invoice.medicalRecordType, invoice.medicalRecordReference)}</td><td className="whitespace-nowrap px-5 py-4">{formatDate(invoice.issueDate)}</td><td className="whitespace-nowrap px-5 py-4 text-right">{invoice.totalAmount.toFixed(2)}</td>
           </tr>)}
-          {!invoices.length ? <tr><td colSpan={5} className="px-3 py-8 text-center text-slate-500">{providerId ? "No available invoices for this provider." : "Select an insurance provider to see invoices."}</td></tr> : null}</tbody>
+          {!invoices.length ? <tr><td colSpan={collection ? 4 : 5} className="px-5 py-12 text-center text-sm text-slate-500">{providerId ? "No invoices are available for this provider." : "Select an insurance provider to see invoices."}</td></tr> : null}</tbody>
         </table>
       </div>
     </section>
-    <section className="flex justify-end rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      {collection && !collection.collected ? <button type="button" onClick={() => void remove()} disabled={pending} className="inline-flex items-center gap-2 rounded-lg border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="h-4 w-4" />Delete Collection</button> : <span />}
       <button type="submit" disabled={pending || !selectedIds.length} className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">{pending ? "Saving..." : collection ? "Save Changes" : "Create Collection"}</button>
-    </section>
+    </div>
   </form>;
 }
 
 function ReadOnlyField({ label, value }: { label: string; value: string | number }) {
-  return <div><FieldLabel>{label}</FieldLabel><div className={inputClass}>{value}</div></div>;
+  return <div><FieldLabel>{label}</FieldLabel><div className={`${inputClass} flex items-center`}>{value}</div></div>;
 }
 
 function FieldLabel({ children }: { children: React.ReactNode }) {

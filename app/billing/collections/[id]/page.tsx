@@ -3,7 +3,8 @@ import { Wallet } from "lucide-react";
 
 import { InvoiceCollectionForm } from "@/app/billing/collections/invoice-collection-form";
 import { PageHeader } from "@/app/_components/page-header";
-import { getInvoiceCollection, listAvailableCollectionInvoices } from "@/db/actions/invoiceCollections";
+import { formatBillingReference } from "@/app/_lib/billing-reference";
+import { getInvoiceCollection } from "@/db/actions/invoiceCollections";
 import { listInsuranceProviders } from "@/db/actions/insuranceProviders";
 
 export const dynamic = "force-dynamic";
@@ -11,18 +12,17 @@ export const dynamic = "force-dynamic";
 export default async function InvoiceCollectionDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1) notFound();
-  const [collection, providers, availableInvoices] = await Promise.all([
+  const [collection, providers] = await Promise.all([
     getInvoiceCollection(id),
     listInsuranceProviders(),
-    listAvailableCollectionInvoices(id),
   ]);
   if (!collection) notFound();
   return <section className="min-h-screen bg-[#f7f8fa] px-6 py-8 lg:px-10"><div className="mx-auto max-w-6xl">
-    <PageHeader section="Billing" title={`Collection ${collection.reference}`} icon={<Wallet className="h-6 w-6" />} />
+    <PageHeader section="Billing" title={formatBillingReference("collection", collection.reference)} icon={<Wallet className="h-6 w-6" />} />
     <InvoiceCollectionForm
       providers={providers.map(({ id: providerId, label }) => ({ id: providerId, label }))}
-      availableInvoices={availableInvoices}
       collection={collection}
+      requestDate={collection.requestDate}
     />
   </div></section>;
 }

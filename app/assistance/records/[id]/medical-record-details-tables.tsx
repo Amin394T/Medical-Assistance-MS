@@ -8,6 +8,7 @@ import { createMedicalCertificate, deleteMedicalCertificate, updateMedicalCertif
 import type { listRecordMedicalCertificates } from "@/db/actions/medicalCertificates";
 import { createRecordMedicalService, deleteMedicalService, updateMedicalService } from "@/db/actions/medicalServices";
 import type { listRecordMedicalServices } from "@/db/actions/medicalServices";
+import { formatBillingReference } from "@/app/_lib/billing-reference";
 import { formatDate, toDateInputValue } from "@/app/_lib/date-format";
 import { omitKey } from "@/app/_lib/object-utils";
 import { notify, notifyError } from "@/app/_lib/notifications";
@@ -219,7 +220,7 @@ function ServiceCells({ row }: { row: ServiceRow }) {
     <td className="whitespace-nowrap px-5 py-4">{row.serviceProvider}</td>
     <td className="whitespace-nowrap px-5 py-4">{formatDate(row.date)}</td>
     <td className="whitespace-nowrap px-5 py-4">{row.place ?? "—"}</td>
-    <td className="whitespace-nowrap px-5 py-4">{row.invoiceReference ?? "—"}</td>
+    <td className="whitespace-nowrap px-5 py-4">{row.invoiceReference === null ? "—" : formatBillingReference("invoice", row.invoiceReference)}</td>
     <td className="whitespace-nowrap px-5 py-4">{row.settlementId === null ? "—" : row.settlementSettled ? "Settled" : "Not settled"}</td>
     <td className="whitespace-nowrap px-5 py-4">{row.observation ?? "—"}</td>
   </>;

@@ -2,18 +2,15 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createInvoiceSettlement, updateInvoiceSettlement } from "@/db/actions/invoiceSettlements";
+import { Trash2 } from "lucide-react";
+import { createInvoiceSettlement, deleteInvoiceSettlement, updateInvoiceSettlement } from "@/db/actions/invoiceSettlements";
 import { formatDate, toDateInputValue } from "@/app/_lib/date-format";
-import { formatMedicalRecordReference } from "@/app/_lib/medical-record-reference";
 import { notify, notifyError } from "@/app/_lib/notifications";
 import { paymentModes } from "@/app/_lib/payment-modes";
 
 type ProviderOption = { id: number; label: string };
 type ServiceOption = {
   id: number;
-  medicalRecordId: number;
-  recordReference: number;
-  accidentType: "AT" | "MD" | "VP" | "SS" | "MP";
   serviceType: string;
   serviceProviderId: number;
   serviceProvider: string;
@@ -50,15 +47,10 @@ export function InvoiceSettlementForm({ providers, services, settlement }: {
   const [bank, setBank] = useState(settlement?.bank ?? "");
   const [settled, setSettled] = useState(settlement?.settled ?? false);
   const [settlementDate, setSettlementDate] = useState(settlement?.settlementDate ? toDateInputValue(settlement.settlementDate) : "");
-  const [recordFilter, setRecordFilter] = useState("");
-  const [providerFilter, setProviderFilter] = useState("");
   const [pending, setPending] = useState(false);
   const visibleServices = useMemo(() => services.filter((service) => {
-    const ref = formatMedicalRecordReference(service.accidentType, service.recordReference).toLowerCase();
-    return (!providerId || String(service.serviceProviderId) === providerId) &&
-      ref.includes(recordFilter.trim().toLowerCase()) &&
-      service.serviceProvider.toLowerCase().includes(providerFilter.trim().toLowerCase());
-  }), [providerFilter, providerId, recordFilter, services]);
+    return !providerId || String(service.serviceProviderId) === providerId;
+  }), [providerId, services]);
   const total = services.filter((service) => selectedIds.includes(service.id)).reduce((sum, service) => sum + service.paymentAmount, 0);
 
   const toggle = (id: number, checked: boolean) => setSelectedIds((ids) => checked ? [...ids, id] : ids.filter((value) => value !== id));
@@ -91,11 +83,26 @@ export function InvoiceSettlementForm({ providers, services, settlement }: {
     }
   };
 
+  const remove = async () => {
+    if (!settlement || settlement.settled || !window.confirm("Delete this settlement?")) return;
+    setPending(true);
+    try {
+      const deleted = await deleteInvoiceSettlement(settlement.id);
+      if (!deleted) throw new Error("Invoice settlement not found.");
+      notify("Settlement deleted.");
+      router.push("/billing/settlements");
+      router.refresh();
+    } catch (caught) {
+      notifyError(caught, "The settlement could not be deleted.");
+    } finally {
+      setPending(false);
+    }
+  };
+
   return <form onSubmit={submit} className="space-y-5">
     <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-      {settlement ? <ReadOnlyField label="Reference" value={settlement.reference} /> : null}
-      <label className="block"><FieldLabel>Service Provider</FieldLabel><select required value={providerId} disabled={Boolean(settlement?.settled)} onChange={(event) => { setProviderId(event.target.value); setSelectedIds([]); }} className={inputClass}><option value="">Select a provider</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
+      <label className="block"><FieldLabel>Service Provider</FieldLabel><select required value={providerId} disabled={Boolean(settlement)} onChange={(event) => { setProviderId(event.target.value); setSelectedIds([]); }} className={inputClass}><option value="">Select a provider</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
       <label className="block"><FieldLabel>Reception Date</FieldLabel><input type="date" defaultValue={settlement?.receptionDate ? toDateInputValue(settlement.receptionDate) : toDateInputValue(new Date())} readOnly={Boolean(settlement)} className={inputClass} /></label>
       <ReadOnlyField label="Total Amount" value={total.toFixed(2)} />
       <label className="block"><FieldLabel>Payment Mode</FieldLabel><select value={paymentMode} onChange={(event) => setPaymentMode(event.target.value as typeof paymentMode)} className={inputClass}>{paymentModes.map((mode) => <option key={mode.value} value={mode.value}>{mode.label}</option>)}</select></label>
@@ -105,28 +112,28 @@ export function InvoiceSettlementForm({ providers, services, settlement }: {
       <label className="block"><FieldLabel>Settlement Date</FieldLabel><input type="date" value={settlementDate} disabled={!settled || Boolean(settlement?.settled)} onChange={(event) => setSettlementDate(event.target.value)} className={inputClass} /></label>
       </div>
     </section>
-    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-3 grid gap-3 sm:grid-cols-2">
-        <label className="block"><FieldLabel>Medical Record Reference</FieldLabel><input value={recordFilter} onChange={(event) => setRecordFilter(event.target.value)} className={inputClass} /></label>
-        <label className="block"><FieldLabel>Provider</FieldLabel><input value={providerFilter} onChange={(event) => setProviderFilter(event.target.value)} className={inputClass} /></label>
+    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="px-5 py-5">
+        <h2 className="text-xl font-bold text-teal-800">Services</h2>
       </div>
-      <div className="overflow-x-auto"><table className="w-full min-w-200 text-left text-sm">
-        <thead className="border-y border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500"><tr><th className="px-3 py-3">Select</th><th className="px-3 py-3">Service Type</th><th className="px-3 py-3">Provider</th><th className="px-3 py-3">Date</th><th className="px-3 py-3">Payment Amount</th><th className="px-3 py-3">Billing Amount</th><th className="px-3 py-3">Tax Rate</th></tr></thead>
-        <tbody className="divide-y divide-slate-100">{visibleServices.map((service) => <tr key={service.id}>
-          <td className="px-3 py-3"><input type="checkbox" checked={selectedIds.includes(service.id)} disabled={Boolean(settlement?.settled)} onChange={(event) => toggle(service.id, event.target.checked)} className="h-4 w-4 accent-teal-700" /></td>
-          <td className="px-3 py-3">{service.serviceType}</td><td className="px-3 py-3">{service.serviceProvider}</td><td className="px-3 py-3">{formatDate(service.date)}</td><td className="px-3 py-3">{service.paymentAmount.toFixed(2)}</td><td className="px-3 py-3">{service.billingAmount.toFixed(2)}</td><td className="px-3 py-3">{service.taxRate}</td>
+      <div className="overflow-x-auto"><table className="w-full min-w-200 border-collapse text-left text-sm">
+        <thead className="border-y border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500"><tr>{settlement ? null : <th className="px-5 py-3 font-semibold">Select</th>}<th className="px-5 py-3 font-semibold">Service Type</th><th className="px-5 py-3 font-semibold">Provider</th><th className="px-5 py-3 font-semibold">Date</th><th className="px-5 py-3 font-semibold">Payment Amount</th><th className="px-5 py-3 font-semibold">Billing Amount</th><th className="px-5 py-3 font-semibold">Tax Rate</th></tr></thead>
+        <tbody className="divide-y divide-slate-100">{visibleServices.map((service) => <tr key={service.id} className="transition-colors hover:bg-teal-50/40">
+          {settlement ? null : <td className="px-5 py-4"><input type="checkbox" checked={selectedIds.includes(service.id)} onChange={(event) => toggle(service.id, event.target.checked)} className="h-4 w-4 accent-teal-700" /></td>}
+          <td className="whitespace-nowrap px-5 py-4">{service.serviceType}</td><td className="whitespace-nowrap px-5 py-4">{service.serviceProvider}</td><td className="whitespace-nowrap px-5 py-4">{formatDate(service.date)}</td><td className="whitespace-nowrap px-5 py-4">{service.paymentAmount.toFixed(2)}</td><td className="whitespace-nowrap px-5 py-4">{service.billingAmount.toFixed(2)}</td><td className="whitespace-nowrap px-5 py-4">{service.taxRate}</td>
         </tr>)}
-        {!visibleServices.length ? <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-500">{providerId ? "No services are available for this provider." : "Select a service provider to view services."}</td></tr> : null}</tbody>
+        {!visibleServices.length ? <tr><td colSpan={settlement ? 6 : 7} className="px-5 py-12 text-center text-sm text-slate-500">{providerId ? "No services are available for this provider." : "Select a service provider to view services."}</td></tr> : null}</tbody>
       </table></div>
     </section>
-    <section className="flex justify-end rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      {settlement && !settlement.settled ? <button type="button" onClick={() => void remove()} disabled={pending} className="inline-flex items-center gap-2 rounded-lg border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="h-4 w-4" />Delete Settlement</button> : <span />}
       <button type="submit" disabled={pending || !selectedIds.length} className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">{pending ? "Saving..." : settlement ? "Save Changes" : "Create Settlement"}</button>
-    </section>
+    </div>
   </form>;
 }
 
 function ReadOnlyField({ label, value }: { label: string; value: string | number }) {
-  return <div><FieldLabel>{label}</FieldLabel><div className={inputClass}>{value}</div></div>;
+  return <div><FieldLabel>{label}</FieldLabel><div className={`${inputClass} flex items-center`}>{value}</div></div>;
 }
 
 function FieldLabel({ children }: { children: React.ReactNode }) {

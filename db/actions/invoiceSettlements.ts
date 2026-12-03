@@ -119,8 +119,11 @@ export async function updateInvoiceSettlement(id: number, input: SettlementInput
     if (!existing) return null;
     if (existing.settled && !values.settled) throw new Error("A settled invoice settlement cannot be reopened.");
     const currentIds = tx.select({ id: medicalServices.id }).from(medicalServices).where(eq(medicalServices.settlementId, id)).all().map(({ id: serviceId }) => serviceId);
-    if (existing.settled && (currentIds.length !== values.serviceIds.length || currentIds.some((serviceId) => !values.serviceIds.includes(serviceId)))) {
-      throw new Error("Services cannot be changed after settlement is marked settled.");
+    if (currentIds.length !== values.serviceIds.length || currentIds.some((serviceId) => !values.serviceIds.includes(serviceId))) {
+      throw new Error("Services cannot be changed after settlement creation.");
+    }
+    if (existing.serviceProviderId !== values.serviceProviderId) {
+      throw new Error("The service provider cannot be changed after settlement creation.");
     }
     const services = getServices(tx, values.serviceIds, values.serviceProviderId, id);
     const [updated] = tx.update(invoiceSettlements).set({
@@ -134,8 +137,6 @@ export async function updateInvoiceSettlement(id: number, input: SettlementInput
       settlementDate: values.settlementDate,
     }).where(eq(invoiceSettlements.id, id)).returning().all();
     if (!updated) return null;
-    tx.update(medicalServices).set({ settlementId: null }).where(eq(medicalServices.settlementId, id)).run();
-    tx.update(medicalServices).set({ settlementId: id }).where(inArray(medicalServices.id, values.serviceIds)).run();
     return updated;
   });
 }

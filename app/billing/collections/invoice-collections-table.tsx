@@ -6,6 +6,7 @@ import { RotateCcw, SquarePlus } from "lucide-react";
 import { createColumnHelper, createSortedRowModel, rowSortingFeature, sortFn_datetime, tableFeatures, useTable } from "@tanstack/react-table";
 import type { SortingState } from "@tanstack/react-table";
 
+import { formatBillingReference } from "@/app/_lib/billing-reference";
 import { formatDate, toDateInputValue } from "@/app/_lib/date-format";
 import { formatPaymentMode } from "@/app/_lib/payment-modes";
 import { toggleSingleSort } from "@/app/_lib/table-sorting";
@@ -48,7 +49,7 @@ export function InvoiceCollectionsTable({ rows, providers }: { rows: CollectionR
 
   const filteredRows = useMemo(() => rows.filter((row) => {
     const requestDate = toDateInputValue(row.requestDate);
-    return String(row.reference).includes(reference.trim()) &&
+    return formatBillingReference("collection", row.reference).toLowerCase().includes(reference.trim().toLowerCase()) &&
       (!insuranceProvider || row.insuranceProvider === insuranceProvider) &&
       (!requestFrom || requestDate >= requestFrom) &&
       (!requestTo || requestDate <= requestTo) &&
@@ -74,13 +75,19 @@ export function InvoiceCollectionsTable({ rows, providers }: { rows: CollectionR
     </div>
     <div className="overflow-x-auto">
       <table className="w-full min-w-max border-collapse text-left text-sm">
-        <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">{table.getHeaderGroups().map((group) => <tr key={group.id}>{group.headers.map((header) => { const sorted = header.column.getIsSorted(); return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => setSorting(toggleSingleSort(sorting, header.column.id, { id: "requestDate", desc: true }))} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} /><SortIcon direction={sorted} /></button></th>; })}</tr>)}</thead>
+        <thead className="border-y border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500">{table.getHeaderGroups().map((group) => <tr key={group.id}>{group.headers.map((header) => { const sorted = header.column.getIsSorted(); return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => setSorting(toggleSingleSort(sorting, header.column.id, { id: "requestDate", desc: true }))} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} /><SortIcon direction={sorted} /></button></th>; })}</tr>)}</thead>
         <tbody className="divide-y divide-slate-100">{table.getRowModel().rows.length ? table.getRowModel().rows.map((row) => <tr key={row.id} className="transition-colors hover:bg-teal-50/40">{row.getAllCells().map((cell) => {
-          if (cell.column.id === "reference") return <td key={cell.id} className="whitespace-nowrap px-5 py-4"><Link href={`/billing/collections/${row.original.id}`} className="font-semibold text-teal-800 hover:underline">{String(cell.getValue())}</Link></td>;
+          if (cell.column.id === "reference") return <td key={cell.id} className="whitespace-nowrap px-5 py-4"><Link href={`/billing/collections/${row.original.id}`} className="font-semibold text-teal-800 hover:underline">{formatBillingReference("collection", row.original.reference)}</Link></td>;
           if (cell.column.id === "requestDate" || cell.column.id === "collectionDate") return <td key={cell.id} className="whitespace-nowrap px-5 py-4">{cell.getValue() ? formatDate(cell.getValue() as Date) : "—"}</td>;
           if (cell.column.id === "totalAmount") return <td key={cell.id} className="whitespace-nowrap px-5 py-4">{Number(cell.getValue()).toFixed(2)}</td>;
           if (cell.column.id === "paymentMode") return <td key={cell.id} className="whitespace-nowrap px-5 py-4">{formatPaymentMode(cell.getValue())}</td>;
-          if (cell.column.id === "collected") return <td key={cell.id} className="whitespace-nowrap px-5 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${cell.getValue() ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-700"}`}>{cell.getValue() ? "Yes" : "No"}</span></td>;
+          if (cell.column.id === "collected") {
+            const isCollected = Boolean(cell.getValue());
+            const statusClass = isCollected
+              ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20"
+              : "bg-amber-50 text-amber-700 ring-amber-600/20";
+            return <td key={cell.id} className="whitespace-nowrap px-5 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusClass}`}>{isCollected ? "Yes" : "No"}</span></td>;
+          }
           return <td key={cell.id} className="whitespace-nowrap px-5 py-4 text-slate-700">{cell.getValue() == null ? "—" : String(cell.getValue())}</td>;
         })}</tr>) : <tr><td colSpan={columns.length} className="px-5 py-16 text-center text-sm text-slate-500">No collections match these filters.</td></tr>}</tbody>
       </table>

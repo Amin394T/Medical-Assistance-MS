@@ -114,13 +114,17 @@
     + content type: table of invoices, with a creation button, read-only;
     + displayed columns: all ;
     + filters: reference, record, cashed ;
-    + behavior: clicking on new invoice redirects to invoice creation ;
+    + behavior: clicking on new invoice redirects to invoice creation; clicking on an invoice reference opens invoice details ;
 
-- invoice creation :
+- invoice details :
     + domain: billing management ;
-    + content type: table of services with no invoice attached, belonging to a medical record selected from a searchable dropdown list above the table, with a confirm button that creates and invoice for selected record, the columns payment amount, billing amount, and tax rate are editable ;
-    + displayed columns: service type, provider, date, payment amount, billing amount, tax rate ;
-    + behavior: clicking on confirm redirects to record billing ;
+    + content type:
+        1. form for invoice, only displays in update mode, read-only ;
+        2. list of services with no invoice attached, belonging to a medical record selected from a searchable dropdown list above the table, with a confirm button that creates and invoice for selected record, the columns payment amount, billing amount, and tax rate are editable, read-only after creation ;
+    + displayed fields / columns:
+        1. for invoice form: medical record, issue date, total amount, collection status ;
+        2. for service list: service type, provider, date, payment amount, billing amount, tax rate ;
+    + behavior: clicking on confirm creates the invoice and attaches the selected services to it, no redirect ;
 
 - service settlement :
     + domain: billing management ;
@@ -137,8 +141,8 @@
     + displayed fields / columns:
         1. for settlement form: all ;
         2. for service list: service type, provider, date, payment amount, billing amount, tax rate ;
-    + filters: medical record's reference, provider ;
-    + behavior: clicking on create creates the settlement and attach selected services to it, no redirect in both creation and update ;
+    + filters: service provider in creation mode ;
+    + behavior: clicking on create creates the settlement and attaches selected services; only an unsettled settlement can be deleted ;
 
 - invoice collection :
     + domain: billing management ;
@@ -155,8 +159,8 @@
     + displayed fields / columns:
         1. for collection form: all ;
         2. for invoice list: all ;
-    + filters: medical record's reference ;
-    + behavior: clicking on create creates the collection and attach selected invoices to it, no redirect in both creation and update ;
+    + filters: medical record reference in creation mode ;
+    + behavior: clicking on create creates the collection and attaches selected invoices; only an uncollected collection can be deleted ;
 
 
 ## DATA STRUCTURE

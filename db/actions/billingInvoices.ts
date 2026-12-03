@@ -41,6 +41,43 @@ export async function listBillingInvoices() {
   return rows.map((row) => ({ ...row, collected: Boolean(row.collected) }));
 }
 
+export async function getBillingInvoice(idValue: number) {
+  const id = positiveIdSchema.parse(idValue);
+  const [invoice] = await db.select({
+    id: billingInvoices.id,
+    reference: billingInvoices.reference,
+    medicalRecordReference: medicalRecords.reference,
+    accidentType: medicalRecords.accidentType,
+    issueDate: billingInvoices.issueDate,
+    totalAmount: billingInvoices.totalAmount,
+    collectionId: billingInvoices.collectionId,
+    collectionReference: invoiceCollections.reference,
+    collected: invoiceCollections.collected,
+  })
+    .from(billingInvoices)
+    .innerJoin(medicalRecords, eq(billingInvoices.medicalRecordId, medicalRecords.id))
+    .leftJoin(invoiceCollections, eq(billingInvoices.collectionId, invoiceCollections.id))
+    .where(eq(billingInvoices.id, id));
+  if (!invoice) return null;
+
+  const services = await db.select({
+    id: medicalServices.id,
+    serviceType: serviceTypes.label,
+    provider: serviceProviders.label,
+    date: medicalServices.date,
+    paymentAmount: medicalServices.paymentAmount,
+    billingAmount: medicalServices.billingAmount,
+    taxRate: medicalServices.taxRate,
+  })
+    .from(medicalServices)
+    .innerJoin(serviceTypes, eq(medicalServices.serviceTypeId, serviceTypes.id))
+    .innerJoin(serviceProviders, eq(medicalServices.serviceProviderId, serviceProviders.id))
+    .where(eq(medicalServices.invoiceId, id))
+    .orderBy(asc(medicalServices.date));
+
+  return { ...invoice, collected: Boolean(invoice.collected), services };
+}
+
 export async function listAvailableBillingInvoices(collectionId?: number) {
   if (collectionId !== undefined) collectionId = positiveIdSchema.parse(collectionId);
   const conditions = collectionId === undefined
