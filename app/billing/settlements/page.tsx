@@ -18,7 +18,7 @@ export default async function InvoiceSettlementsPage({ searchParams }: {
   ]);
   const settlements = await listInvoiceSettlementsPage({ ...query, filters });
   return <section className="min-h-screen bg-[#f7f8fa] px-6 py-8 lg:px-10"><div className="mx-auto max-w-375">
-    <PageHeader section="Billing" title="Service Settlement" icon={<HandCoins className="h-6 w-6" />} />
+    <PageHeader section="Facturation" title="Règlement des Prestataires" icon={<HandCoins className="h-6 w-6" />} />
     <InvoiceSettlementsTable key={JSON.stringify([settlements.page, settlements.filters, settlements.sort, settlements.sortDesc])} {...settlements} providers={providers.map(({ label }) => label)} />
   </div></section>;
 }

@@ -19,7 +19,7 @@ export default async function ServiceTypesPage({ searchParams }: {
 	return (
 		<section className="min-h-screen bg-[#f7f8fa] px-6 py-8 lg:px-10">
 			<div className="mx-auto max-w-375">
-				<PageHeader section="Services" title="Medical Services" icon={<Activity className="h-6 w-6" />} />
+				<PageHeader section="Services" title="Services Médicaux" icon={<Activity className="h-6 w-6" />} />
 				<ServiceTypesTable key={JSON.stringify([list.page, list.filters, list.sort, list.sortDesc])} {...list} profiles={profiles} />
 			</div>
 		</section>

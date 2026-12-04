@@ -40,22 +40,22 @@ const features = tableFeatures({
 
 const columnHelper = createColumnHelper<typeof features, PolicyRow>();
 const columns = columnHelper.columns([
-  columnHelper.accessor("policyNumber", { header: "Policy Number", sortFn: "text" }),
-  columnHelper.accessor("clientCompany", { header: "Client Company", sortFn: "text" }),
-  columnHelper.accessor("clientActivity", { header: "Client Activity", sortFn: "text" }),
-  columnHelper.accessor("clientAddress", { header: "Client Address", sortFn: "text" }),
-  columnHelper.accessor("clientCity", { header: "Client City", sortFn: "text" }),
+  columnHelper.accessor("policyNumber", { header: "Numéro de Police", sortFn: "text" }),
+  columnHelper.accessor("clientCompany", { header: "Entreprise Cliente", sortFn: "text" }),
+  columnHelper.accessor("clientActivity", { header: "Activité du Client", sortFn: "text" }),
+  columnHelper.accessor("clientAddress", { header: "Adresse du Client", sortFn: "text" }),
+  columnHelper.accessor("clientCity", { header: "Ville du Client", sortFn: "text" }),
   columnHelper.accessor("type", { header: "Type", sortFn: "text" }),
-  columnHelper.accessor("status", { header: "Status", sortFn: "text" }),
-  columnHelper.accessor("statusDate", { header: "Status Date", sortFn: "datetime" }),
-  columnHelper.accessor("uploadDate", { header: "Upload Date", sortFn: "datetime" }),
-  columnHelper.accessor("insuranceCompany", { header: "Insurance Company", sortFn: "text" }),
+  columnHelper.accessor("status", { header: "Statut", sortFn: "text" }),
+  columnHelper.accessor("statusDate", { header: "Date de Statut", sortFn: "datetime" }),
+  columnHelper.accessor("uploadDate", { header: "Date d'Importation", sortFn: "datetime" }),
+  columnHelper.accessor("insuranceCompany", { header: "Compagnie d'Assurance", sortFn: "text" }),
 ]);
 
 const statusLabels: Record<PolicyRow["status"], string> = {
-  VLD: "Valid",
-  SPD: "Suspended",
-  TRM: "Terminated",
+  VLD: "Valide",
+  SPD: "Suspendue",
+  TRM: "Résiliée",
 };
 
 const statusClasses: Record<PolicyRow["status"], string> = {
@@ -111,10 +111,10 @@ export function InsurancePoliciesTable({ rows, totalCount, page, pageSize, filte
     <>
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-end gap-3 px-5 py-5">
-          <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Policy Number</span><input value={filters.policyNumber} onChange={(event) => setFilters((current) => ({ ...current, policyNumber: event.target.value }))} className={filterClass} placeholder="Any" /></label>
-          <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Client Company</span><input value={filters.clientCompany} onChange={(event) => setFilters((current) => ({ ...current, clientCompany: event.target.value }))} className={filterClass} placeholder="Any" /></label>
-          <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Status</span><select value={filters.status} onChange={(event) => setFilters((current) => ({ ...current, status: event.target.value }))} className={filterClass}><option value="">All statuses</option><option value="VLD">Valid</option><option value="SPD">Suspended</option><option value="TRM">Terminated</option></select></label>
-          <div className="ml-auto flex shrink-0 items-end justify-end"><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5" />Reset Table</button></div>
+          <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Numéro de Police</span><input value={filters.policyNumber} onChange={(event) => setFilters((current) => ({ ...current, policyNumber: event.target.value }))} className={filterClass} placeholder="N'importe Lequel" /></label>
+          <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Entreprise Cliente</span><input value={filters.clientCompany} onChange={(event) => setFilters((current) => ({ ...current, clientCompany: event.target.value }))} className={filterClass} placeholder="N'importe Laquelle" /></label>
+          <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Statut</span><select value={filters.status} onChange={(event) => setFilters((current) => ({ ...current, status: event.target.value }))} className={filterClass}><option value="">Tous les Statuts</option><option value="VLD">Valide</option><option value="SPD">Suspendue</option><option value="TRM">Résiliée</option></select></label>
+          <div className="ml-auto flex shrink-0 items-end justify-end"><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5" />Réinitialiser le Tableau</button></div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-max border-collapse text-left text-sm">
@@ -131,13 +131,13 @@ export function InsurancePoliciesTable({ rows, totalCount, page, pageSize, filte
                   const value = cell.getValue();
                   if (cell.column.id === "type") return <td key={cell.id} className="whitespace-nowrap px-5 py-4">{policy.type === "NMT"
                     ? <button type="button" onClick={() => void openEmployees(policy.id)} className="font-medium text-teal-700 hover:underline">Nominative</button>
-                    : "Global"}</td>;
+                    : "Forfaitaire"}</td>;
                   if (cell.column.id === "status") return <td key={cell.id} className="whitespace-nowrap px-5 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusClasses[policy.status]}`}>{statusLabels[policy.status]}</span></td>;
                   if (cell.column.id === "statusDate") return <td key={cell.id} className="whitespace-nowrap px-5 py-4">{formatDate(value as Date)}</td>;
                   if (cell.column.id === "uploadDate") return <td key={cell.id} className="whitespace-nowrap px-5 py-4">{formatDateTime(value as Date)}</td>;
                   return <td key={cell.id} className="whitespace-nowrap px-5 py-4 text-slate-700">{value == null ? "—" : String(value)}</td>;
                 })}</tr>;
-              }) : <tr><td colSpan={columns.length} className="px-5 py-16 text-center text-sm text-slate-500">No Client Policies.</td></tr>}
+              }) : <tr><td colSpan={columns.length} className="px-5 py-16 text-center text-sm text-slate-500">Aucune Police Cliente.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -147,15 +147,15 @@ export function InsurancePoliciesTable({ rows, totalCount, page, pageSize, filte
       {dialog ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setDialog(null); }}>
         <section  className="w-full max-w-xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
           <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
-            <div><h2 id="covered-employees-title" className="text-lg font-semibold text-slate-900">Covered Employees</h2><p className="mt-1 text-sm text-slate-500">{dialog.loading ? "Loading..." : `${dialog.employees.length} employees`}</p></div>
+            <div><h2 id="covered-employees-title" className="text-lg font-semibold text-slate-900">Salariés Couverts</h2><p className="mt-1 text-sm text-slate-500">{dialog.loading ? "Chargement..." : `${dialog.employees.length} Salariés`}</p></div>
             <button type="button" onClick={() => setDialog(null)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100"><X className="h-4 w-4" /></button>
           </div>
           <div className="p-5">
-            <label className="relative block"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={employeeQuery} onChange={(event) => setEmployeeQuery(event.target.value)} disabled={dialog.loading} placeholder="Search covered employees" className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100 disabled:opacity-50" /></label>
+            <label className="relative block"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={employeeQuery} onChange={(event) => setEmployeeQuery(event.target.value)} disabled={dialog.loading} placeholder="Rechercher parmi les Salariés Couverts" className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100 disabled:opacity-50" /></label>
             <ul className="mt-4 max-h-72 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
               {!dialog.loading && dialog.employees.filter((employee) => employee.toLowerCase().includes(employeeQuery.trim().toLowerCase())).map((employee, index) => <li key={`${employee}-${index}`} className="px-4 py-3 text-sm text-slate-700">{employee}</li>)}
-              {dialog.loading ? <li className="px-4 py-8 text-center text-sm text-slate-500">Loading covered employees...</li> : null}
-              {!dialog.loading && !dialog.employees.some((employee) => employee.toLowerCase().includes(employeeQuery.trim().toLowerCase())) ? <li className="px-4 py-8 text-center text-sm text-slate-500">{dialog.employees.length ? "No employees match your search." : "No covered employees are listed for this policy."}</li> : null}
+              {dialog.loading ? <li className="px-4 py-8 text-center text-sm text-slate-500">Chargement des Salariés Couverts...</li> : null}
+              {!dialog.loading && !dialog.employees.some((employee) => employee.toLowerCase().includes(employeeQuery.trim().toLowerCase())) ? <li className="px-4 py-8 text-center text-sm text-slate-500">{dialog.employees.length ? "Aucun Salarié ne Correspond à votre Recherche." : "Aucun Salarié Couvert n'est indiqué pour cette Police."}</li> : null}
             </ul>
           </div>
         </section>

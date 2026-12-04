@@ -33,15 +33,15 @@ const features = tableFeatures({
 
 const columnHelper = createColumnHelper<typeof features, CollectionRow>();
 const columns = columnHelper.columns([
-  columnHelper.accessor("reference", { header: "Reference" }),
-  columnHelper.accessor("insuranceProvider", { header: "Insurance Provider", sortFn: "text" }),
-  columnHelper.accessor("requestDate", { header: "Request Date", sortFn: "datetime" }),
-  columnHelper.accessor("totalAmount", { header: "Total Amount" }),
-  columnHelper.accessor("paymentMode", { header: "Payment Mode", sortFn: "text" }),
-  columnHelper.accessor("paymentReference", { header: "Payment Reference", sortFn: "text" }),
-  columnHelper.accessor("bank", { header: "Bank", sortFn: "text" }),
-  columnHelper.accessor("collected", { header: "Collected" }),
-  columnHelper.accessor("collectionDate", { header: "Collection Date", sortFn: "datetime" }),
+  columnHelper.accessor("reference", { header: "Référence" }),
+  columnHelper.accessor("insuranceProvider", { header: "Compagnie d'Assurance", sortFn: "text" }),
+  columnHelper.accessor("requestDate", { header: "Date de Demande", sortFn: "datetime" }),
+  columnHelper.accessor("totalAmount", { header: "Montant Total" }),
+  columnHelper.accessor("paymentMode", { header: "Mode de Paiement", sortFn: "text" }),
+  columnHelper.accessor("paymentReference", { header: "Référence de Paiement", sortFn: "text" }),
+  columnHelper.accessor("bank", { header: "Banque", sortFn: "text" }),
+  columnHelper.accessor("collected", { header: "Encaissée" }),
+  columnHelper.accessor("collectionDate", { header: "Date d'Encaissement", sortFn: "datetime" }),
 ]);
 
 const filterClass = "h-9 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-800 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-100";
@@ -71,7 +71,7 @@ export function InvoiceCollectionsTable({ rows, providers, totalCount, page, pag
           (!filters.requestTo || requestDate <= filters.requestTo) &&
           (filters.collected === "" || String(row.collected) === filters.collected);
       });
-      downloadCsvFile("invoice-collections.csv", ["Reference", "Insurance Provider", "Request Date", "Total Amount", "Payment Mode", "Payment Reference", "Bank", "Collected", "Collection Date"],
+      downloadCsvFile("invoice-collections.csv", ["Référence", "Compagnie d'Assurance", "Date de Demande", "Montant Total", "Mode de Paiement", "Référence de Paiement", "Banque", "Encaissée", "Date d'Encaissement"],
         matchingRows.map((row) => [
           formatBillingReference("collection", row.reference),
           row.insuranceProvider,
@@ -80,7 +80,7 @@ export function InvoiceCollectionsTable({ rows, providers, totalCount, page, pag
           formatPaymentMode(row.paymentMode),
           row.paymentReference,
           row.bank,
-          row.collected ? "Yes" : "No",
+          row.collected ? "Oui" : "Non",
           row.collectionDate ? formatDate(row.collectionDate) : "",
         ]));
     } catch (error) {
@@ -100,11 +100,11 @@ export function InvoiceCollectionsTable({ rows, providers, totalCount, page, pag
   };
   return <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
     <div className="flex flex-wrap items-end gap-3 px-5 py-5">
-      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Reference</span><input value={filters.reference} onChange={(event) => setFilters((current) => ({ ...current, reference: event.target.value }))} className={filterClass} placeholder="Any" /></label>
-      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Insurance Provider</span><select value={filters.insuranceProvider} onChange={(event) => setFilters((current) => ({ ...current, insuranceProvider: event.target.value }))} className={filterClass}><option value="">All providers</option>{providers.map((provider) => <option key={provider} value={provider}>{provider}</option>)}</select></label>
-      <div className="w-full max-w-72"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Request Date</span><div className="grid grid-cols-2 gap-2"><input type="date" value={filters.requestFrom} onChange={(event) => setFilters((current) => ({ ...current, requestFrom: event.target.value }))} className={filterClass} /><input type="date" value={filters.requestTo} onChange={(event) => setFilters((current) => ({ ...current, requestTo: event.target.value }))} className={filterClass} /></div></div>
-      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Collected</span><select value={filters.collected} onChange={(event) => setFilters((current) => ({ ...current, collected: event.target.value }))} className={filterClass}><option value="">All</option><option value="true">Yes</option><option value="false">No</option></select></label>
-      <div className="ml-auto flex shrink-0 items-end justify-end gap-2"><button type="button" onClick={exportRows} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><Download className="h-3.5 w-3.5" />Download</button><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5" />Reset</button><Link href="/billing/collections/new" className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"><SquarePlus className="h-3.5 w-3.5" />New Collection</Link></div>
+      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Référence</span><input value={filters.reference} onChange={(event) => setFilters((current) => ({ ...current, reference: event.target.value }))} className={filterClass} placeholder="Toutes" /></label>
+      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Compagnie d&apos;Assurance</span><select value={filters.insuranceProvider} onChange={(event) => setFilters((current) => ({ ...current, insuranceProvider: event.target.value }))} className={filterClass}><option value="">Toutes les Compagnies</option>{providers.map((provider) => <option key={provider} value={provider}>{provider}</option>)}</select></label>
+      <div className="w-full max-w-72"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Date de Demande</span><div className="grid grid-cols-2 gap-2"><input type="date" aria-label="Date de Début" value={filters.requestFrom} onChange={(event) => setFilters((current) => ({ ...current, requestFrom: event.target.value }))} className={filterClass} /><input type="date" aria-label="Date de Fin" value={filters.requestTo} onChange={(event) => setFilters((current) => ({ ...current, requestTo: event.target.value }))} className={filterClass} /></div></div>
+      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Encaissée</span><select value={filters.collected} onChange={(event) => setFilters((current) => ({ ...current, collected: event.target.value }))} className={filterClass}><option value="">Toutes</option><option value="true">Oui</option><option value="false">Non</option></select></label>
+      <div className="ml-auto flex shrink-0 items-end justify-end gap-2"><button type="button" onClick={exportRows} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><Download className="h-3.5 w-3.5" />Télécharger</button><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5" />Réinitialiser</button><Link href="/billing/collections/new" className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"><SquarePlus className="h-3.5 w-3.5" />Nouvel Encaissement</Link></div>
     </div>
     <div className="overflow-x-auto">
       <table className="w-full min-w-max border-collapse text-left text-sm">
@@ -119,10 +119,10 @@ export function InvoiceCollectionsTable({ rows, providers, totalCount, page, pag
             const statusClass = isCollected
               ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20"
               : "bg-amber-50 text-amber-700 ring-amber-600/20";
-            return <td key={cell.id} className="whitespace-nowrap px-5 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusClass}`}>{isCollected ? "Yes" : "No"}</span></td>;
+            return <td key={cell.id} className="whitespace-nowrap px-5 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusClass}`}>{isCollected ? "Oui" : "Non"}</span></td>;
           }
           return <td key={cell.id} className="whitespace-nowrap px-5 py-4 text-slate-700">{cell.getValue() == null ? "—" : String(cell.getValue())}</td>;
-        })}</tr>) : <tr><td colSpan={columns.length} className="px-5 py-16 text-center text-sm text-slate-500">No collections match these filters.</td></tr>}</tbody>
+        })}</tr>) : <tr><td colSpan={columns.length} className="px-5 py-16 text-center text-sm text-slate-500">Aucun Encaissement ne Correspond à ces Filtres.</td></tr>}</tbody>
       </table>
     </div>
     <ServerGridPagination pathname={pathname} page={page} pageSize={pageSize} totalCount={totalCount} filters={filters} sort={sorting[0]?.id ?? sort} sortDesc={sorting[0]?.desc ?? sortDesc} />

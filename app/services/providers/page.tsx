@@ -21,7 +21,7 @@ export default async function ServiceProvidersPage({ searchParams }: {
 	return (
 		<section className="min-h-screen bg-[#f7f8fa] px-6 py-8 lg:px-10">
 			<div className="mx-auto max-w-375">
-				<PageHeader section="Services" title="Healthcare Providers" icon={<Ambulance />} />
+				<PageHeader section="Services" title="Prestataires de Soins" icon={<Ambulance />} />
 				<ServiceProvidersTable key={JSON.stringify([list.page, list.filters, list.sort, list.sortDesc])} {...list} profiles={profiles} />
 			</div>
 		</section>

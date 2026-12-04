@@ -33,7 +33,7 @@ export default async function MedicalRecordDetailsPage({ params }: {
 	return (
 		<section className="min-h-screen bg-[#f7f8fa] px-6 py-8 lg:px-10">
 			<div className="mx-auto max-w-6xl">
-				<PageHeader section="Medical record" title={reference} icon={<ClipboardPen />} />
+				<PageHeader section="Dossier Médical" title={reference} icon={<ClipboardPen />} />
 
 				<MedicalRecordEditForm
 					record={record}

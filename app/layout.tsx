@@ -7,13 +7,13 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Medical Assistance MS",
-  description: "medical assistance management system for insurance intermediaries",
+  description: "Système de gestion de l'assistance médicale pour les intermédiaires en assurance",
 };
 
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="fr">
       <body className="bg-gray-50 text-gray-900 antialiased border-box">
         <div className="flex min-h-screen">
           <Sidebar />

@@ -17,7 +17,7 @@ export default async function InsurancePoliciesPage({ searchParams }: {
 	return (
 		<section className="min-h-screen bg-[#f7f8fa] px-6 py-8 lg:px-10">
 			<div className="mx-auto max-w-375 space-y-8">
-				<PageHeader section="Insurance" title="Client Policies" icon={<ShieldHalf className="h-6 w-6" />} />
+				<PageHeader section="Assurance" title="Polices des Clients" icon={<ShieldHalf className="h-6 w-6" />} />
 				<InsurancePoliciesTable key={JSON.stringify([list.page, list.filters, list.sort, list.sortDesc])} {...list} />
 			</div>
 		</section>

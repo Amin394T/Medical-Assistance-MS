@@ -18,7 +18,7 @@ export default async function InvoicesPage({ searchParams }: {
   return (
     <section className="min-h-screen bg-[#f7f8fa] px-6 py-8 lg:px-10">
       <div className="mx-auto max-w-375">
-        <PageHeader section="Billing" title="Record Billing" icon={<ReceiptText className="h-6 w-6" />} />
+        <PageHeader section="Facturation" title="Facturation des Dossiers" icon={<ReceiptText className="h-6 w-6" />} />
         <BillingInvoicesTable key={JSON.stringify([invoices.page, invoices.filters, invoices.sort, invoices.sortDesc])} {...invoices} />
       </div>
     </section>

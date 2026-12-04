@@ -14,7 +14,7 @@ export default async function NewInvoiceCollectionPage() {
     listAvailableCollectionInvoicesPage(undefined, "", { page: 1 }),
   ]);
   return <section className="min-h-screen bg-[#f7f8fa] px-6 py-8 lg:px-10"><div className="mx-auto max-w-6xl">
-    <PageHeader section="Billing" title="Collection Details" icon={<Wallet className="h-6 w-6" />} />
+    <PageHeader section="Facturation" title="Détails de l'Encaissement" icon={<Wallet className="h-6 w-6" />} />
     <InvoiceCollectionForm providers={providers.map(({ id, label }) => ({ id, label }))} availableInvoices={invoices.rows} availableInvoicesPage={invoices} requestDate={requestDate} />
   </div></section>;
 }

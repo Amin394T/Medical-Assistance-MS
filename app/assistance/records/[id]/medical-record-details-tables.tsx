@@ -41,22 +41,22 @@ type CertificateDraft = {
 type SortState = { key: string; desc: boolean };
 
 const serviceColumns = [
-  ["serviceType", "Service Type"],
-  ["serviceProvider", "Provider"],
+  ["serviceType", "Type de Service"],
+  ["serviceProvider", "Prestataire"],
   ["date", "Date"],
-  ["place", "Place"],
-  ["invoiceReference", "Invoice"],
-  ["settlementSettled", "Settlement"],
+  ["place", "Lieu"],
+  ["invoiceReference", "Facture"],
+  ["settlementSettled", "Règlement"],
   ["observation", "Observation"],
 ] as const;
 
 const certificateColumns = [
   ["type", "Type"],
-  ["serviceProvider", "Service Provider"],
-  ["compensationRate", "Compensation Rate"],
-  ["dayCount", "Day Count"],
-  ["startDate", "Start Date"],
-  ["endDate", "End Date"],
+  ["serviceProvider", "Prestataire"],
+  ["compensationRate", "Taux d'Indemnisation"],
+  ["dayCount", "Nombre de Jours"],
+  ["startDate", "Date de Début"],
+  ["endDate", "Date de Fin"],
   ["observation", "Observation"],
 ] as const;
 
@@ -177,8 +177,8 @@ export function MedicalRecordDetailsTables({ recordId, services: initialServices
   return <div className="space-y-8">
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center justify-between gap-4 px-5 py-5">
-        <h2 className="text-xl font-bold text-teal-800">Medical Services</h2>
-        <button type="button" onClick={() => setNewService(createServiceDraft(serviceTypes))} disabled={newService !== null} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50"><SquarePlus className="h-3.5 w-3.5" />Create Service</button>
+        <h2 className="text-xl font-bold text-teal-800">Services Médicaux</h2>
+        <button type="button" onClick={() => setNewService(createServiceDraft(serviceTypes))} disabled={newService !== null} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50"><SquarePlus className="h-3.5 w-3.5" />Créer un Service</button>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-max border-collapse text-left text-sm">
@@ -192,10 +192,10 @@ export function MedicalRecordDetailsTables({ recordId, services: initialServices
               return <tr key={row.id} className={`transition-colors hover:bg-teal-50/40 ${deleting ? "bg-rose-50 text-rose-800" : ""}`}>
                 <td className="whitespace-nowrap px-5 py-3 align-middle">{draft
                   ? <ActionButtons saving={savingService === row.id} onSave={() => void saveService(row)} onCancel={() => { setServiceDrafts((current) => omitKey(current, row.id)); setDeletingServiceIds((current) => current.filter((id) => id !== row.id)); }} onDelete={() => setDeletingServiceIds((current) => [...current, row.id])} deleting={deleting} />
-                  : <button type="button" title="Edit" onClick={() => setServiceDrafts((current) => ({ ...current, [row.id]: serviceDraftFromRow(row) }))} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:border-teal-300 hover:text-teal-700"><SquarePen className="h-4 w-4" /></button>}</td>
+                  : <button type="button" title="Modifier" onClick={() => setServiceDrafts((current) => ({ ...current, [row.id]: serviceDraftFromRow(row) }))} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:border-teal-300 hover:text-teal-700"><SquarePen className="h-4 w-4" /></button>}</td>
                 {draft ? <ServiceFields draft={values} types={serviceTypes} providers={providers} onChange={(patch) => setServiceDrafts((current) => ({ ...current, [row.id]: { ...values, ...patch } }))} /> : <ServiceCells row={row} />}
               </tr>;
-            }) : !newService ? <tr><td colSpan={serviceColumns.length + 1} className="px-5 py-12 text-center text-sm text-slate-500">No medical services.</td></tr> : null}
+            }) : !newService ? <tr><td colSpan={serviceColumns.length + 1} className="px-5 py-12 text-center text-sm text-slate-500">Aucun Service Médical.</td></tr> : null}
           </tbody>
         </table>
       </div>
@@ -204,8 +204,8 @@ export function MedicalRecordDetailsTables({ recordId, services: initialServices
 
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center justify-between gap-4 px-5 py-5">
-        <h2 className="text-xl font-bold text-teal-800">Medical Certificates</h2>
-        <button type="button" onClick={() => setNewCertificate(createCertificateDraft())} disabled={newCertificate !== null} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50"><SquarePlus className="h-3.5 w-3.5" />Create Certificate</button>
+        <h2 className="text-xl font-bold text-teal-800">Certificats Médicaux</h2>
+        <button type="button" onClick={() => setNewCertificate(createCertificateDraft())} disabled={newCertificate !== null} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50"><SquarePlus className="h-3.5 w-3.5" />Créer un Certificat</button>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-max border-collapse text-left text-sm">
@@ -219,10 +219,10 @@ export function MedicalRecordDetailsTables({ recordId, services: initialServices
               return <tr key={row.id} className={`transition-colors hover:bg-teal-50/40 ${deleting ? "bg-rose-50 text-rose-800" : ""}`}>
                 <td className="whitespace-nowrap px-5 py-3 align-middle">{draft
                   ? <ActionButtons saving={savingCertificate === row.id} onSave={() => void saveCertificate(row)} onCancel={() => { setCertificateDrafts((current) => omitKey(current, row.id)); setDeletingCertificateIds((current) => current.filter((id) => id !== row.id)); }} onDelete={() => setDeletingCertificateIds((current) => [...current, row.id])} deleting={deleting} />
-                  : <button type="button" title="Edit" onClick={() => setCertificateDrafts((current) => ({ ...current, [row.id]: certificateDraftFromRow(row) }))} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:border-teal-300 hover:text-teal-700"><SquarePen className="h-4 w-4" /></button>}</td>
+                  : <button type="button" title="Modifier" onClick={() => setCertificateDrafts((current) => ({ ...current, [row.id]: certificateDraftFromRow(row) }))} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:border-teal-300 hover:text-teal-700"><SquarePen className="h-4 w-4" /></button>}</td>
                 {draft ? <CertificateFields draft={values} providers={providers} onChange={(patch) => setCertificateDrafts((current) => ({ ...current, [row.id]: { ...values, ...patch } }))} /> : <CertificateCells row={row} />}
               </tr>;
-            }) : !newCertificate ? <tr><td colSpan={certificateColumns.length + 1} className="px-5 py-12 text-center text-sm text-slate-500">No medical certificates.</td></tr> : null}
+            }) : !newCertificate ? <tr><td colSpan={certificateColumns.length + 1} className="px-5 py-12 text-center text-sm text-slate-500">Aucun Certificat Médical.</td></tr> : null}
           </tbody>
         </table>
       </div>
@@ -239,12 +239,12 @@ function ServiceFields({ draft, types, providers, onChange }: { draft: ServiceDr
       const type = types.find(({ id }) => String(id) === event.target.value);
       const nextProviders = type ? providers.filter((provider) => provider.profile === type.targetProfile) : [];
       onChange({ serviceTypeId: event.target.value, serviceProviderId: nextProviders[0] ? String(nextProviders[0].id) : "" });
-    }} className={inputClass}><option value="">Select type</option>{types.map((type) => <option key={type.id} value={type.id}>{type.label}</option>)}</select></td>
-    <td className="px-3 py-3"><select required value={draft.serviceProviderId} onChange={(event) => onChange({ serviceProviderId: event.target.value })} className={inputClass}><option value="">Select provider</option>{availableProviders.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></td>
+    }} className={inputClass}><option value="">Sélectionnez un Type</option>{types.map((type) => <option key={type.id} value={type.id}>{type.label}</option>)}</select></td>
+    <td className="px-3 py-3"><select required value={draft.serviceProviderId} onChange={(event) => onChange({ serviceProviderId: event.target.value })} className={inputClass}><option value="">Sélectionnez un Prestataire</option>{availableProviders.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></td>
     <td className="px-3 py-3"><input type="date" required value={draft.date} onChange={(event) => onChange({ date: event.target.value })} className={inputClass} /></td>
     <td className="px-3 py-3"><input value={draft.place} onChange={(event) => onChange({ place: event.target.value })} className={inputClass} /></td>
-    <td className="px-3 py-3 text-slate-500">Set automatically</td>
-    <td className="px-3 py-3 text-slate-500">Set automatically</td>
+    <td className="px-3 py-3 text-slate-500">Attribuée automatiquement</td>
+    <td className="px-3 py-3 text-slate-500">Attribué automatiquement</td>
     <td className="px-3 py-3"><input value={draft.observation} onChange={(event) => onChange({ observation: event.target.value })} className={inputClass} /></td>
   </>;
 }
@@ -256,15 +256,15 @@ function ServiceCells({ row }: { row: ServiceRow }) {
     <td className="whitespace-nowrap px-5 py-4">{formatDate(row.date)}</td>
     <td className="whitespace-nowrap px-5 py-4">{row.place ?? "—"}</td>
     <td className="whitespace-nowrap px-5 py-4">{row.invoiceReference === null ? "—" : formatBillingReference("invoice", row.invoiceReference)}</td>
-    <td className="whitespace-nowrap px-5 py-4">{row.settlementId === null ? "—" : row.settlementSettled ? "Settled" : "Not settled"}</td>
+    <td className="whitespace-nowrap px-5 py-4">{row.settlementId === null ? "—" : row.settlementSettled ? "Réglé" : "Non Réglé"}</td>
     <td className="whitespace-nowrap px-5 py-4">{row.observation ?? "—"}</td>
   </>;
 }
 
 function CertificateFields({ draft, providers, onChange }: { draft: CertificateDraft; providers: ProviderOption[]; onChange: (patch: Partial<CertificateDraft>) => void }) {
   return <>
-    <td className="px-3 py-3"><select required value={draft.type} onChange={(event) => onChange({ type: event.target.value })} className={inputClass}><option value="">Select type</option>{certificateTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></td>
-    <td className="px-3 py-3"><select value={draft.serviceProviderId} onChange={(event) => onChange({ serviceProviderId: event.target.value })} className={inputClass}><option value="">None</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></td>
+    <td className="px-3 py-3"><select required value={draft.type} onChange={(event) => onChange({ type: event.target.value })} className={inputClass}><option value="">Sélectionnez un Type</option>{certificateTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></td>
+    <td className="px-3 py-3"><select value={draft.serviceProviderId} onChange={(event) => onChange({ serviceProviderId: event.target.value })} className={inputClass}><option value="">Aucun</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></td>
     <td className="px-3 py-3"><input type="number" min="0" step="0.01" value={draft.compensationRate} onChange={(event) => onChange({ compensationRate: event.target.value })} className={inputClass} /></td>
     <td className="px-3 py-3"><input type="number" min="0" step="1" required value={draft.dayCount} onChange={(event) => onChange({ dayCount: event.target.value })} className={inputClass} /></td>
     <td className="px-3 py-3"><input type="date" value={draft.startDate} onChange={(event) => onChange({ startDate: event.target.value })} className={inputClass} /></td>
@@ -288,9 +288,9 @@ function CertificateCells({ row }: { row: CertificateRow }) {
 
 function ActionButtons({ saving, onSave, onCancel, onDelete, deleting }: { saving: boolean; onSave: () => void; onCancel: () => void; onDelete?: () => void; deleting?: boolean }) {
   return <div className="flex items-center gap-2">
-    <button type="button" title="Save" onClick={onSave} disabled={saving} className="rounded-md bg-teal-700 p-1.5 text-white hover:bg-teal-800 disabled:opacity-50"><Save className="h-4 w-4" /></button>
-    {onDelete ? <button type="button" title="Delete" onClick={onDelete} disabled={saving || deleting} className="rounded-md border border-rose-200 p-1.5 text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="h-4 w-4" /></button> : null}
-    <button type="button" title="Cancel" onClick={onCancel} disabled={saving} className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-50"><X className="h-4 w-4" /></button>
+    <button type="button" title="Enregistrer" onClick={onSave} disabled={saving} className="rounded-md bg-teal-700 p-1.5 text-white hover:bg-teal-800 disabled:opacity-50"><Save className="h-4 w-4" /></button>
+    {onDelete ? <button type="button" title="Supprimer" onClick={onDelete} disabled={saving || deleting} className="rounded-md border border-rose-200 p-1.5 text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="h-4 w-4" /></button> : null}
+    <button type="button" title="Annuler" onClick={onCancel} disabled={saving} className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-50"><X className="h-4 w-4" /></button>
   </div>;
 }
 
@@ -369,5 +369,5 @@ function certificateValues(draft: CertificateDraft) {
 
 const certificateTypes = [
   ["INIT", "Initial"], ["PROL", "Prolongation"], ["AGGR", "Aggravation"],
-  ["ABLA", "Ablation"], ["RECO", "Recovery"], ["WORK", "Return"], ["RELA", "Relapse"],
+  ["ABLA", "Ablation"], ["RECO", "Guérison"], ["WORK", "Reprise"], ["RELA", "Rechute"],
 ] as const;

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "5fdc75ab-769e-4c5a-9652-2c01a625037b",
+  "id": "3d59c78f-48ae-4380-a3ed-a2999272a424",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "billing_invoices": {

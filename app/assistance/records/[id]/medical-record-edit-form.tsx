@@ -66,63 +66,63 @@ export function MedicalRecordEditForm({ record, jobs }: MedicalRecordEditFormPro
         setPending(false);
       }
     }}>
-      <Section title="01 / Client Data">
+      <Section title="01 / Données du Client">
         <div className="grid gap-5 md:grid-cols-3">
-          <ReadOnly label="Insurance Policy" value={record.policyNumber} />
-          <ReadOnly label="Client Company" value={record.clientCompany} />
-          <ReadOnly label="Insurance Provider" value={record.insuranceCompany} />
-          <DateTimeField name="reportingDate" label="Reporting Date" value={record.reportingDate} required />
-          <TextField name="reporterName" label="Reporter Name" defaultValue={record.reporterName ?? ""} />
-          <TextField name="reporterPhone" label="Reporter Phone" defaultValue={record.reporterPhone ?? ""} type="tel" />
+          <ReadOnly label="Police d'Assurance" value={record.policyNumber} />
+          <ReadOnly label="Entreprise Cliente" value={record.clientCompany} />
+          <ReadOnly label="Compagnie d'Assurance" value={record.insuranceCompany} />
+          <DateTimeField name="reportingDate" label="Date de Déclaration" value={record.reportingDate} required />
+          <TextField name="reporterName" label="Nom du Déclarant" defaultValue={record.reporterName ?? ""} />
+          <TextField name="reporterPhone" label="Téléphone du Déclarant" defaultValue={record.reporterPhone ?? ""} type="tel" />
         </div>
       </Section>
 
-      <Section title="02 / Accident Data">
+      <Section title="02 / Données de l'Accident">
         <div className="grid gap-5 md:grid-cols-3">
-          <SelectField name="accidentType" label="Record Type" defaultValue={record.accidentType} required options={[
-            ["AT", "Workplace accident"], ["MD", "Illness & pain"], ["VP", "Policy verification"], ["SS", "Special service"], ["MP", "Occupational disease"],
+          <SelectField name="accidentType" label="Type de Dossier" defaultValue={record.accidentType} required options={[
+            ["AT", "Accident du Travail"], ["MD", "Maladie et Douleurs"], ["VP", "Vérification de Police"], ["SS", "Service Spécial"], ["MP", "Maladie Professionnelle"],
           ]} />
-          <DateTimeField name="accidentDate" label="Accident Date" value={record.accidentDate} required />
-          <SelectField name="accidentCause" label="Accident Cause" defaultValue={record.accidentCause ?? ""} options={[
-            ["", "Not specified"], ["FAL", "Falling or slipping"], ["EQP", "Machine or equipment"], ["FTG", "Overexertion and fatigue"], ["HZD", "Hazardous substance"], ["VLC", "Workplace violence"], ["OBJ", "Moving objects"],
+          <DateTimeField name="accidentDate" label="Date de l'Accident" value={record.accidentDate} required />
+          <SelectField name="accidentCause" label="Cause de l'Accident" defaultValue={record.accidentCause ?? ""} options={[
+            ["", "Non Précisé"], ["FAL", "Chute ou Glissade"], ["EQP", "Machine ou Équipement"], ["FTG", "Surmenage et Fatigue"], ["HZD", "Substance Dangereuse"], ["VLC", "Violence au Travail"], ["OBJ", "Objet en Mouvement"],
           ]} />
-          <SelectField name="accidentPlace" label="Accident Place" defaultValue={record.accidentPlace ?? ""} options={[
-            ["", "Not specified"], ["WKS", "Workshop"], ["RUT", "Route"], ["OFC", "Office"], ["CST", "Construction"],
+          <SelectField name="accidentPlace" label="Lieu de l'Accident" defaultValue={record.accidentPlace ?? ""} options={[
+            ["", "Non Précisé"], ["WKS", "Atelier"], ["RUT", "Route"], ["OFC", "Bureau"], ["CST", "Chantier"],
           ]} />
-          <SelectField name="accidentEvolution" label="Case Evolution" defaultValue={record.accidentEvolution} required options={[
-            ["INT", "Initial"], ["RLP", "Relapse"], ["DTH", "Death"], ["CMP", "Complement"],
+          <SelectField name="accidentEvolution" label="Évolution du Cas" defaultValue={record.accidentEvolution} required options={[
+            ["INT", "Initiale"], ["RLP", "Rechute"], ["DTH", "Décès"], ["CMP", "Complément"],
           ]} />
         </div>
       </Section>
 
-      <Section title="03 / Victim Data">
+      <Section title="03 / Données de la Victime">
         <div className="grid gap-5 md:grid-cols-3">
-          <TextField name="victimFirstName" label="Victim First Name" defaultValue={record.victimFirstName ?? ""} />
-          <TextField name="victimLastName" label="Victim Last Name" defaultValue={record.victimLastName ?? ""} />
-          <TextField name="victimNationalId" label="Victim National ID" defaultValue={record.victimNationalId ?? ""} />
-          <TextField name="victimPhone" label="Victim Phone" defaultValue={record.victimPhone ?? ""} type="tel" />
-          <TextField name="victimJob" label="Victim Job" defaultValue={record.victimJob ?? ""} options={jobs} />
+          <TextField name="victimFirstName" label="Prénom de la Victime" defaultValue={record.victimFirstName ?? ""} />
+          <TextField name="victimLastName" label="Nom de la Victime" defaultValue={record.victimLastName ?? ""} />
+          <TextField name="victimNationalId" label="Identifiant National" defaultValue={record.victimNationalId ?? ""} />
+          <TextField name="victimPhone" label="Téléphone de la Victime" defaultValue={record.victimPhone ?? ""} type="tel" />
+          <TextField name="victimJob" label="Profession de la Victime" defaultValue={record.victimJob ?? ""} options={jobs} />
         </div>
       </Section>
 
-      <Section title="04 / Status Data">
+      <Section title="04 / Données du Statut">
         <div className="grid gap-5 md:grid-cols-3">
-          <SelectField name="status" label="Record Status" defaultValue={record.status} required options={[
-            ["PRG", "In progress"], ["DSP", "Disputed"], ["RJC", "Rejected"], ["CLS", "Closed"], ["ABN", "Abandoned"],
+          <SelectField name="status" label="Statut du Dossier" defaultValue={record.status} required options={[
+            ["PRG", "En Cours"], ["DSP", "En Litige"], ["RJC", "Rejeté"], ["CLS", "Clôturé"], ["ABN", "Abandonné"],
           ]} />
-          <ReadOnly label="Status Reason" value={getStatusReasonLabel(record.statusReason)} />
-          <TextField name="regulatoryDoctor" label="Regulatory Doctor" defaultValue={record.regulatoryDoctor ?? ""} />
-          <ReadOnly label="Manager" value={record.manager} />
+          <ReadOnly label="Motif du Statut" value={getStatusReasonLabel(record.statusReason)} />
+          <TextField name="regulatoryDoctor" label="Médecin-Conseil" defaultValue={record.regulatoryDoctor ?? ""} />
+          <ReadOnly label="Gestionnaire" value={record.manager} />
           <TextField name="observation" label="Observation" defaultValue={record.observation ?? ""} />
         </div>
       </Section>
 
       <div className="mb-12 flex items-start justify-between border-t border-slate-200 pt-6">
         <div className="space-y-1 text-xs text-slate-500">
-          <p>Modified by <b>{record.lastUpdater}</b> at <b>{formatDateTime(record.lastUpdated)}</b></p>
+          <p>Dernier Modificateur : <b>{record.lastUpdater}</b> · Dernière Modification : <b>{formatDateTime(record.lastUpdated)}</b></p>
         </div>
         <button type="submit" disabled={pending} className="rounded-lg bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-slate-300">
-          {pending ? "Saving..." : "Save Changes"}
+          {pending ? "Enregistrement..." : "Enregistrer les Modifications"}
         </button>
       </div>
     </form>
@@ -152,9 +152,9 @@ function ReadOnly({ label, value }: { label: string; value: string | number | nu
 
 function getStatusReasonLabel(reason: MedicalRecordDetails["statusReason"]) {
   switch (reason) {
-    case "SPD": return "Policy suspended";
-    case "TRM": return "Policy terminated";
-    case "LMT": return "Coverage limited";
+    case "SPD": return "Police Suspendue";
+    case "TRM": return "Police Résiliée";
+    case "LMT": return "Couverture Limitée";
     default: return "-";
   }
 }

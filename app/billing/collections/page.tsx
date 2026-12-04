@@ -18,7 +18,7 @@ export default async function InvoiceCollectionsPage({ searchParams }: {
   ]);
   const collections = await listInvoiceCollectionsPage({ ...query, filters });
   return <section className="min-h-screen bg-[#f7f8fa] px-6 py-8 lg:px-10"><div className="mx-auto max-w-375">
-    <PageHeader section="Billing" title="Invoice Collection" icon={<Wallet className="h-6 w-6" />} />
+    <PageHeader section="Facturation" title="Encaissement des Factures" icon={<Wallet className="h-6 w-6" />} />
     <InvoiceCollectionsTable key={JSON.stringify([collections.page, collections.filters, collections.sort, collections.sortDesc])} {...collections} providers={providers.map(({ label }) => label)} />
   </div></section>;
 }
