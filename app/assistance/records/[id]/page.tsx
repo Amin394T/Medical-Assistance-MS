@@ -1,8 +1,8 @@
 import { ClipboardPen } from "lucide-react";
 
 import { getMedicalRecord, listJobs } from "@/db/actions/medicalRecords";
-import { listRecordMedicalCertificates } from "@/db/actions/medicalCertificates";
-import { listRecordMedicalServices } from "@/db/actions/medicalServices";
+import { listRecordMedicalCertificatesPage } from "@/db/actions/medicalCertificates";
+import { listRecordMedicalServicesPage } from "@/db/actions/medicalServices";
 import { listServiceProviders } from "@/db/actions/serviceProviders";
 import { listServiceTypes } from "@/db/actions/serviceTypes";
 import { MedicalRecordEditForm } from "./medical-record-edit-form";
@@ -21,8 +21,8 @@ export default async function MedicalRecordDetailsPage({ params }: {
 
 	const [record, services, certificates, providers, serviceTypes, jobs] = await Promise.all([
 		getMedicalRecord(recordId),
-		listRecordMedicalServices(recordId),
-		listRecordMedicalCertificates(recordId),
+		listRecordMedicalServicesPage(recordId),
+		listRecordMedicalCertificatesPage(recordId),
 		listServiceProviders(),
 		listServiceTypes(),
 		listJobs(),

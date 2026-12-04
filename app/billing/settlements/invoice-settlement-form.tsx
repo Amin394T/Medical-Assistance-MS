@@ -1,12 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
-import { createInvoiceSettlement, deleteInvoiceSettlement, updateInvoiceSettlement } from "@/db/actions/invoiceSettlements";
+import {
+  createInvoiceSettlement,
+  deleteInvoiceSettlement,
+  listInvoiceSettlementServicesPage,
+  listSettlementServicesPage,
+  updateInvoiceSettlement,
+} from "@/db/actions/invoiceSettlements";
 import { formatDate, toDateInputValue } from "@/app/_lib/date-format";
 import { notify, notifyError } from "@/app/_lib/notifications";
 import { paymentModes } from "@/app/_lib/payment-modes";
+import { ClientServerPagination } from "@/app/_components/client-server-pagination";
 
 type ProviderOption = { id: number; label: string };
 type ServiceOption = {
@@ -31,29 +38,69 @@ type SettlementValue = {
   bank: string | null;
   settled: boolean;
   settlementDate: Date | null;
-  services: ServiceOption[];
+  serviceIds: number[];
 };
 
-export function InvoiceSettlementForm({ providers, services, settlement }: {
+export function InvoiceSettlementForm({ providers, services: initialServices, servicesPage, settlement }: {
   providers: ProviderOption[];
   services: ServiceOption[];
+  servicesPage?: { page: number; pageSize: number; totalCount: number };
   settlement?: SettlementValue;
 }) {
   const router = useRouter();
   const [providerId, setProviderId] = useState(String(settlement?.serviceProviderId ?? ""));
-  const [selectedIds, setSelectedIds] = useState<number[]>(settlement?.services.map(({ id }) => id) ?? []);
+  const [selectedIds, setSelectedIds] = useState<number[]>(settlement?.serviceIds ?? []);
   const [paymentMode, setPaymentMode] = useState(settlement?.paymentMode ?? "");
   const [paymentReference, setPaymentReference] = useState(settlement?.paymentReference ?? "");
   const [bank, setBank] = useState(settlement?.bank ?? "");
   const [settled, setSettled] = useState(settlement?.settled ?? false);
   const [settlementDate, setSettlementDate] = useState(settlement?.settlementDate ? toDateInputValue(settlement.settlementDate) : "");
   const [pending, setPending] = useState(false);
-  const visibleServices = useMemo(() => services.filter((service) => {
-    return !providerId || String(service.serviceProviderId) === providerId;
-  }), [providerId, services]);
-  const total = services.filter((service) => selectedIds.includes(service.id)).reduce((sum, service) => sum + service.paymentAmount, 0);
+  const [serviceRows, setServiceRows] = useState(providerId ? initialServices : []);
+  const [servicePage, setServicePage] = useState(servicesPage ?? { page: 1, pageSize: 25, totalCount: 0 });
+  const [loadingServices, setLoadingServices] = useState(false);
+  const [selectedServices, setSelectedServices] = useState<Record<number, ServiceOption>>({});
+  const requestId = useRef(0);
+  const visibleServices = serviceRows;
+  const total = settlement?.totalAmount ?? Object.values(selectedServices).reduce((sum, service) => sum + service.paymentAmount, 0);
 
-  const toggle = (id: number, checked: boolean) => setSelectedIds((ids) => checked ? [...ids, id] : ids.filter((value) => value !== id));
+  const loadServicesPage = useCallback(async (page: number) => {
+    if (!settlement && !providerId) {
+      setServiceRows([]);
+      setServicePage({ page: 1, pageSize: 25, totalCount: 0 });
+      return;
+    }
+    const request = ++requestId.current;
+    setLoadingServices(true);
+    try {
+      const result = settlement
+        ? await listInvoiceSettlementServicesPage(settlement.id, { page })
+        : await listSettlementServicesPage(Number(providerId), { page });
+      if (request !== requestId.current) return;
+      setServiceRows(result.rows);
+      setServicePage({ page: result.page, pageSize: result.pageSize, totalCount: result.totalCount });
+    } catch (error) {
+      if (request === requestId.current) notifyError(error, "Services could not be loaded.");
+    } finally {
+      if (request === requestId.current) setLoadingServices(false);
+    }
+  }, [providerId, settlement]);
+
+  useEffect(() => {
+    if (settlement) return;
+    const timeout = window.setTimeout(() => void loadServicesPage(1), 250);
+    return () => window.clearTimeout(timeout);
+  }, [loadServicesPage, settlement]);
+
+  const toggle = (service: ServiceOption, checked: boolean) => {
+    setSelectedIds((ids) => checked ? [...ids, service.id] : ids.filter((value) => value !== service.id));
+    setSelectedServices((current) => {
+      if (checked) return { ...current, [service.id]: service };
+      const next = { ...current };
+      delete next[service.id];
+      return next;
+    });
+  };
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setPending(true);
@@ -102,7 +149,7 @@ export function InvoiceSettlementForm({ providers, services, settlement }: {
   return <form onSubmit={submit} className="space-y-5">
     <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-      <label className="block"><FieldLabel>Service Provider</FieldLabel><select required value={providerId} disabled={Boolean(settlement)} onChange={(event) => { setProviderId(event.target.value); setSelectedIds([]); }} className={inputClass}><option value="">Select a provider</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
+      <label className="block"><FieldLabel>Service Provider</FieldLabel><select required value={providerId} disabled={Boolean(settlement)} onChange={(event) => { setProviderId(event.target.value); setSelectedIds([]); setSelectedServices({}); }} className={inputClass}><option value="">Select a provider</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
       <label className="block"><FieldLabel>Reception Date</FieldLabel><input type="date" defaultValue={settlement?.receptionDate ? toDateInputValue(settlement.receptionDate) : toDateInputValue(new Date())} readOnly={Boolean(settlement)} className={inputClass} /></label>
       <ReadOnlyField label="Total Amount" value={total.toFixed(2)} />
       <label className="block"><FieldLabel>Payment Mode</FieldLabel><select value={paymentMode} onChange={(event) => setPaymentMode(event.target.value as typeof paymentMode)} className={inputClass}>{paymentModes.map((mode) => <option key={mode.value} value={mode.value}>{mode.label}</option>)}</select></label>
@@ -119,15 +166,16 @@ export function InvoiceSettlementForm({ providers, services, settlement }: {
       <div className="overflow-x-auto"><table className="w-full min-w-200 border-collapse text-left text-sm">
         <thead className="border-y border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500"><tr>{settlement ? null : <th className="px-5 py-3 font-semibold">Select</th>}<th className="px-5 py-3 font-semibold">Service Type</th><th className="px-5 py-3 font-semibold">Provider</th><th className="px-5 py-3 font-semibold">Date</th><th className="px-5 py-3 font-semibold">Payment Amount</th><th className="px-5 py-3 font-semibold">Billing Amount</th><th className="px-5 py-3 font-semibold">Tax Rate</th></tr></thead>
         <tbody className="divide-y divide-slate-100">{visibleServices.map((service) => <tr key={service.id} className="transition-colors hover:bg-teal-50/40">
-          {settlement ? null : <td className="px-5 py-4"><input type="checkbox" checked={selectedIds.includes(service.id)} onChange={(event) => toggle(service.id, event.target.checked)} className="h-4 w-4 accent-teal-700" /></td>}
+          {settlement ? null : <td className="px-5 py-4"><input type="checkbox" checked={selectedIds.includes(service.id)} onChange={(event) => toggle(service, event.target.checked)} className="h-4 w-4 accent-teal-700" /></td>}
           <td className="whitespace-nowrap px-5 py-4">{service.serviceType}</td><td className="whitespace-nowrap px-5 py-4">{service.serviceProvider}</td><td className="whitespace-nowrap px-5 py-4">{formatDate(service.date)}</td><td className="whitespace-nowrap px-5 py-4">{service.paymentAmount.toFixed(2)}</td><td className="whitespace-nowrap px-5 py-4">{service.billingAmount.toFixed(2)}</td><td className="whitespace-nowrap px-5 py-4">{service.taxRate}</td>
         </tr>)}
-        {!visibleServices.length ? <tr><td colSpan={settlement ? 6 : 7} className="px-5 py-12 text-center text-sm text-slate-500">{providerId ? "No services are available for this provider." : "Select a service provider to view services."}</td></tr> : null}</tbody>
+        {!visibleServices.length ? <tr><td colSpan={settlement ? 6 : 7} className="px-5 py-12 text-center text-sm text-slate-500">{loadingServices ? "Loading services..." : providerId ? "No services are available for this provider." : "Select a service provider to view services."}</td></tr> : null}</tbody>
       </table></div>
+      <ClientServerPagination page={servicePage.page} pageSize={servicePage.pageSize} totalCount={servicePage.totalCount} pending={loadingServices} onPageChange={(page) => void loadServicesPage(page)} />
     </section>
     <div className="flex flex-wrap items-center justify-between gap-3">
       {settlement && !settlement.settled ? <button type="button" onClick={() => void remove()} disabled={pending} className="inline-flex items-center gap-2 rounded-lg border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="h-4 w-4" />Delete Settlement</button> : <span />}
-      <button type="submit" disabled={pending || !selectedIds.length} className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">{pending ? "Saving..." : settlement ? "Save Changes" : "Create Settlement"}</button>
+      <button type="submit" disabled={pending || loadingServices || !selectedIds.length} className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">{pending ? "Saving..." : settlement ? "Save Changes" : "Create Settlement"}</button>
     </div>
   </form>;
 }

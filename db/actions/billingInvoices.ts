@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, desc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 
 import { db } from "../index";
 import {
@@ -19,6 +19,9 @@ import {
   nonNegativeAmountSchema,
   positiveIdSchema,
 } from "./validation";
+import { getGridPage } from "./gridList";
+import type { GridListOptions } from "./gridListTypes";
+import { gridListOptionsSchema } from "./validation";
 
 export async function listBillingInvoices() {
   const rows = await db.select({
@@ -41,6 +44,70 @@ export async function listBillingInvoices() {
   return rows.map((row) => ({ ...row, collected: Boolean(row.collected) }));
 }
 
+const INVOICE_SORT_KEYS = ["reference", "record", "issueDate", "totalAmount", "collection"] as const;
+
+export async function listBillingInvoicesPage(options: GridListOptions = {}) {
+  options = gridListOptionsSchema.parse(options);
+  const filters = options.filters ?? {};
+  const reference = filters.reference?.trim() ?? "";
+  const record = filters.record?.trim() ?? "";
+  const cashed = filters.cashed === "true" || filters.cashed === "false" ? filters.cashed : "";
+  const conditions = [
+    reference ? sql`instr(lower('INV-' || cast(${billingInvoices.reference} as text)), lower(${reference})) > 0` : undefined,
+    record ? or(
+      sql`instr(lower(${medicalRecords.reference}), lower(${record})) > 0`,
+      sql`instr(lower(${medicalRecords.accidentType}), lower(${record})) > 0`,
+      sql`instr(lower(${medicalRecords.accidentType} || '-' || substr(cast(${medicalRecords.reference} as text), 1, length(cast(${medicalRecords.reference} as text)) - 2) || '-' || substr(cast(${medicalRecords.reference} as text), -2)), lower(${record})) > 0`,
+    ) : undefined,
+    cashed === "true" ? eq(invoiceCollections.collected, true)
+      : cashed === "false" ? or(eq(invoiceCollections.collected, false), isNull(invoiceCollections.collected)) : undefined,
+  ];
+  const condition = and(...conditions);
+  const [countRow] = await db.select({ total: count() })
+    .from(billingInvoices)
+    .innerJoin(medicalRecords, eq(billingInvoices.medicalRecordId, medicalRecords.id))
+    .leftJoin(invoiceCollections, eq(billingInvoices.collectionId, invoiceCollections.id))
+    .where(condition);
+  const totalCount = countRow?.total ?? 0;
+  const { page, pageSize, offset } = getGridPage(totalCount, options);
+  const sort = isInvoiceSortKey(options.sort) ? options.sort : "issueDate";
+  const sortColumn = sort === "reference" ? billingInvoices.reference
+    : sort === "record" ? medicalRecords.reference
+      : sort === "totalAmount" ? billingInvoices.totalAmount
+        : sort === "collection" ? invoiceCollections.collected : billingInvoices.issueDate;
+  const rows = await db.select({
+    id: billingInvoices.id,
+    reference: billingInvoices.reference,
+    medicalRecordId: billingInvoices.medicalRecordId,
+    medicalRecordReference: medicalRecords.reference,
+    accidentType: medicalRecords.accidentType,
+    issueDate: billingInvoices.issueDate,
+    totalAmount: billingInvoices.totalAmount,
+    collectionId: billingInvoices.collectionId,
+    collectionReference: invoiceCollections.reference,
+    collected: invoiceCollections.collected,
+  })
+    .from(billingInvoices)
+    .innerJoin(medicalRecords, eq(billingInvoices.medicalRecordId, medicalRecords.id))
+    .leftJoin(invoiceCollections, eq(billingInvoices.collectionId, invoiceCollections.id))
+    .where(condition)
+    .orderBy(options.sortDesc === false ? asc(sortColumn) : desc(sortColumn), asc(billingInvoices.id))
+    .limit(pageSize).offset(offset);
+  return {
+    rows: rows.map((row) => ({ ...row, collected: Boolean(row.collected) })),
+    totalCount,
+    page,
+    pageSize,
+    filters: { reference, record, cashed },
+    sort,
+    sortDesc: options.sortDesc !== false,
+  };
+}
+
+function isInvoiceSortKey(value: unknown): value is typeof INVOICE_SORT_KEYS[number] {
+  return INVOICE_SORT_KEYS.some((key) => key === value);
+}
+
 export async function getBillingInvoice(idValue: number) {
   const id = positiveIdSchema.parse(idValue);
   const [invoice] = await db.select({
@@ -60,6 +127,16 @@ export async function getBillingInvoice(idValue: number) {
     .where(eq(billingInvoices.id, id));
   if (!invoice) return null;
 
+  return { ...invoice, collected: Boolean(invoice.collected) };
+}
+
+export async function listBillingInvoiceServicesPage(invoiceIdValue: number, options: GridListOptions = {}) {
+  const invoiceId = positiveIdSchema.parse(invoiceIdValue);
+  options = gridListOptionsSchema.parse(options);
+  const [countRow] = await db.select({ total: count() }).from(medicalServices)
+    .where(eq(medicalServices.invoiceId, invoiceId));
+  const totalCount = countRow?.total ?? 0;
+  const { page, pageSize, offset } = getGridPage(totalCount, options);
   const services = await db.select({
     id: medicalServices.id,
     serviceType: serviceTypes.label,
@@ -72,10 +149,10 @@ export async function getBillingInvoice(idValue: number) {
     .from(medicalServices)
     .innerJoin(serviceTypes, eq(medicalServices.serviceTypeId, serviceTypes.id))
     .innerJoin(serviceProviders, eq(medicalServices.serviceProviderId, serviceProviders.id))
-    .where(eq(medicalServices.invoiceId, id))
-    .orderBy(asc(medicalServices.date));
-
-  return { ...invoice, collected: Boolean(invoice.collected), services };
+    .where(eq(medicalServices.invoiceId, invoiceId))
+    .orderBy(asc(medicalServices.date), asc(medicalServices.id))
+    .limit(pageSize).offset(offset);
+  return { rows: services, totalCount, page, pageSize };
 }
 
 export async function listAvailableBillingInvoices(collectionId?: number) {
@@ -129,6 +206,31 @@ export async function listUninvoicedServices(recordId: number) {
     .innerJoin(serviceProviders, eq(medicalServices.serviceProviderId, serviceProviders.id))
     .where(and(eq(medicalServices.medicalRecordId, recordId), isNull(medicalServices.invoiceId)))
     .orderBy(asc(medicalServices.date));
+}
+
+export async function listUninvoicedServicesPage(recordIdValue: number, options: GridListOptions = {}) {
+  const recordId = positiveIdSchema.parse(recordIdValue);
+  options = gridListOptionsSchema.parse(options);
+  const condition = and(eq(medicalServices.medicalRecordId, recordId), isNull(medicalServices.invoiceId));
+  const [countRow] = await db.select({ total: count() }).from(medicalServices).where(condition);
+  const totalCount = countRow?.total ?? 0;
+  const { page, pageSize, offset } = getGridPage(totalCount, options);
+  const rows = await db.select({
+    id: medicalServices.id,
+    medicalRecordId: medicalServices.medicalRecordId,
+    serviceType: serviceTypes.label,
+    provider: serviceProviders.label,
+    date: medicalServices.date,
+    paymentAmount: medicalServices.paymentAmount,
+    billingAmount: medicalServices.billingAmount,
+    taxRate: medicalServices.taxRate,
+  }).from(medicalServices)
+    .innerJoin(serviceTypes, eq(medicalServices.serviceTypeId, serviceTypes.id))
+    .innerJoin(serviceProviders, eq(medicalServices.serviceProviderId, serviceProviders.id))
+    .where(condition)
+    .orderBy(asc(medicalServices.date), asc(medicalServices.id))
+    .limit(pageSize).offset(offset);
+  return { rows, totalCount, page, pageSize };
 }
 
 export async function createBillingInvoice(

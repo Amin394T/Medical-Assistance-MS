@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createBillingInvoice, listUninvoicedServices } from "@/db/actions/billingInvoices";
+import { createBillingInvoice, listUninvoicedServicesPage } from "@/db/actions/billingInvoices";
 import { formatDate } from "@/app/_lib/date-format";
 import { formatMedicalRecordReference } from "@/app/_lib/medical-record-reference";
 import { notify, notifyError } from "@/app/_lib/notifications";
+import { ClientServerPagination } from "@/app/_components/client-server-pagination";
 
 type RecordOption = { id: number; reference: number; type: "AT" | "MD" | "VP" | "SS" | "MP"; victimFirstName: string | null; victimLastName: string | null };
-type ServiceRow = Awaited<ReturnType<typeof listUninvoicedServices>>[number];
+type ServiceRow = Awaited<ReturnType<typeof listUninvoicedServicesPage>>["rows"][number];
 type ServiceDraft = ServiceRow & { selected: boolean };
 
 export function InvoiceCreationForm({ records }: { records: RecordOption[] }) {
@@ -16,6 +17,9 @@ export function InvoiceCreationForm({ records }: { records: RecordOption[] }) {
   const [query, setQuery] = useState("");
   const [selectedRecord, setSelectedRecord] = useState<RecordOption | null>(null);
   const [services, setServices] = useState<ServiceDraft[]>([]);
+  const [servicePage, setServicePage] = useState({ page: 1, pageSize: 25, totalCount: 0 });
+  const [selectedServices, setSelectedServices] = useState<Record<number, ServiceDraft>>({});
+  const [loadingServices, setLoadingServices] = useState(false);
   const [pending, setPending] = useState(false);
   const matches = records.filter((record) => `${formatMedicalRecordReference(record.type, record.reference)} ${record.victimFirstName ?? ""} ${record.victimLastName ?? ""}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 10);
   const isOptionsOpen = Boolean(query.trim() && !selectedRecord);
@@ -23,22 +27,43 @@ export function InvoiceCreationForm({ records }: { records: RecordOption[] }) {
   const selectRecord = async (record: RecordOption) => {
     setSelectedRecord(record);
     setQuery(formatMedicalRecordReference(record.type, record.reference));
+    setSelectedServices({});
+    await loadServices(record.id, 1);
+  };
+
+  const loadServices = async (recordId: number, page: number) => {
+    setLoadingServices(true);
     try {
-      const available = await listUninvoicedServices(record.id);
-      setServices(available.map((service) => ({ ...service, selected: false })));
+      const result = await listUninvoicedServicesPage(recordId, { page });
+      setServicePage({ page: result.page, pageSize: result.pageSize, totalCount: result.totalCount });
+      setServices(result.rows.map((service) => ({ ...service, selected: Boolean(selectedServices[service.id]) })));
     } catch (caught) {
       notifyError(caught, "Unable to load services for this record.");
       setServices([]);
+      setServicePage({ page: 1, pageSize: 25, totalCount: 0 });
+    } finally {
+      setLoadingServices(false);
     }
   };
 
   const updateService = (id: number, patch: Partial<ServiceDraft>) => {
-    setServices((current) => current.map((service) => service.id === id ? { ...service, ...patch } : service));
+    const updated = services.find((service) => service.id === id);
+    if (!updated) return;
+    const next = { ...updated, ...patch };
+    setServices((current) => current.map((service) => service.id === id ? next : service));
+    setSelectedServices((current) => {
+      if (patch.selected === false) {
+        const remaining = { ...current };
+        delete remaining[id];
+        return remaining;
+      }
+      return patch.selected === true || current[id] ? { ...current, [id]: next } : current;
+    });
   };
 
   const submit = async () => {
     if (!selectedRecord) return;
-    const selected = services.filter((service) => service.selected);
+    const selected = Object.values(selectedServices);
     setPending(true);
     try {
       await createBillingInvoice(selectedRecord.id, selected.map(({ id, paymentAmount, billingAmount, taxRate }) => ({ id, paymentAmount, billingAmount, taxRate })));
@@ -79,13 +104,14 @@ export function InvoiceCreationForm({ records }: { records: RecordOption[] }) {
             <td className="whitespace-nowrap px-5 py-4">{service.serviceType}</td><td className="whitespace-nowrap px-5 py-4">{service.provider}</td><td className="whitespace-nowrap px-5 py-4">{formatDate(service.date)}</td>
             {(["paymentAmount", "billingAmount", "taxRate"] as const).map((field) => <td key={field} className="px-5 py-4"><input type="number" min="0" step="0.01" value={service[field]} onChange={(event) => updateService(service.id, { [field]: Number(event.target.value) })} className="h-9 w-28 rounded-md border border-slate-200 px-2 text-right" /></td>)}
           </tr>)}
-          {!services.length ? <tr><td colSpan={7} className="px-5 py-12 text-center text-sm text-slate-500">{selectedRecord ? "No uninvoiced services for this record." : "Select a medical record to view uninvoiced services."}</td></tr> : null}
+          {!services.length ? <tr><td colSpan={7} className="px-5 py-12 text-center text-sm text-slate-500">{loadingServices ? "Loading services..." : selectedRecord ? "No uninvoiced services for this record." : "Select a medical record to view uninvoiced services."}</td></tr> : null}
           </tbody>
         </table>
         </div>
+        <ClientServerPagination page={servicePage.page} pageSize={servicePage.pageSize} totalCount={servicePage.totalCount} pending={loadingServices} onPageChange={(page) => selectedRecord && void loadServices(selectedRecord.id, page)} />
       </section>
       <div className="flex justify-end">
-        <button type="button" onClick={() => void submit()} disabled={pending || !selectedRecord || !services.some((service) => service.selected)} className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">{pending ? "Creating..." : "Confirm Invoice"}</button>
+        <button type="button" onClick={() => void submit()} disabled={pending || loadingServices || !selectedRecord || !Object.keys(selectedServices).length} className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">{pending ? "Creating..." : "Confirm Invoice"}</button>
       </div>
     </div>
   );

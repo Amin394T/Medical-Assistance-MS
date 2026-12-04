@@ -5,16 +5,25 @@ import { PageHeader } from "@/app/_components/page-header";
 import { formatDate } from "@/app/_lib/date-format";
 import { formatBillingReference } from "@/app/_lib/billing-reference";
 import { formatMedicalRecordReference } from "@/app/_lib/medical-record-reference";
-import { getBillingInvoice } from "@/db/actions/billingInvoices";
+import { getBillingInvoice, listBillingInvoiceServicesPage } from "@/db/actions/billingInvoices";
+import { getGridListQuery } from "@/app/_lib/grid-list-query";
+import { ServerGridPagination } from "@/app/_components/server-grid-pagination";
 
 export const dynamic = "force-dynamic";
 
-export default async function InvoiceDetailsPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function InvoiceDetailsPage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1) notFound();
 
-  const invoice = await getBillingInvoice(id);
+  const [invoice, query] = await Promise.all([
+    getBillingInvoice(id),
+    getGridListQuery(searchParams, "date", false),
+  ]);
   if (!invoice) notFound();
+  const services = await listBillingInvoiceServicesPage(id, query);
 
   const collectionStatus = invoice.collected ? "Collected" : invoice.collectionId === null ? "Not Collected" : "Pending";
 
@@ -41,7 +50,7 @@ export default async function InvoiceDetailsPage({ params }: { params: Promise<{
               <th className="whitespace-nowrap px-5 py-3 font-semibold">Billing Amount</th>
               <th className="whitespace-nowrap px-5 py-3 font-semibold">Tax Rate</th>
             </tr></thead>
-            <tbody className="divide-y divide-slate-100">{invoice.services.length ? invoice.services.map((service) => <tr key={service.id} className="transition-colors hover:bg-teal-50/40">
+            <tbody className="divide-y divide-slate-100">{services.rows.length ? services.rows.map((service) => <tr key={service.id} className="transition-colors hover:bg-teal-50/40">
               <td className="whitespace-nowrap px-5 py-4">{service.serviceType}</td>
               <td className="whitespace-nowrap px-5 py-4">{service.provider}</td>
               <td className="whitespace-nowrap px-5 py-4">{formatDate(service.date)}</td>
@@ -51,6 +60,7 @@ export default async function InvoiceDetailsPage({ params }: { params: Promise<{
             </tr>) : <tr><td colSpan={6} className="px-5 py-12 text-center text-sm text-slate-500">No services are attached to this invoice.</td></tr>}</tbody>
           </table>
         </div>
+        <ServerGridPagination pathname={`/billing/invoices/${id}`} page={services.page} pageSize={services.pageSize} totalCount={services.totalCount} filters={{}} sort="date" sortDesc={false} />
       </section>
     </div>
   </div></section>;

@@ -18,9 +18,26 @@ select {
   background-size: 1rem;
 }
 
+input[type="number"] {
+  padding-right: 2rem;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  opacity: 1;
+  margin: 0 -0.35rem 0 0.5rem;
+  cursor: pointer;
+  filter: sepia(35%) saturate(180%) hue-rotate(115deg);
+}
+
 @media (forced-colors: active) {
   select {
     appearance: auto;
     background-image: none;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    filter: none;
   }
 }

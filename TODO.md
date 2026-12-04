@@ -1,6 +1,5 @@
 ## REMINDER
 - user authentication
-- document printing from tables
 - reports types
     - fiche de declaration
     - fiche de verification de couverture

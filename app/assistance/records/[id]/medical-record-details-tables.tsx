@@ -1,21 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Save, SquarePen, SquarePlus, Trash2, X } from "lucide-react";
 
-import { createMedicalCertificate, deleteMedicalCertificate, updateMedicalCertificate } from "@/db/actions/medicalCertificates";
-import type { listRecordMedicalCertificates } from "@/db/actions/medicalCertificates";
-import { createRecordMedicalService, deleteMedicalService, updateMedicalService } from "@/db/actions/medicalServices";
-import type { listRecordMedicalServices } from "@/db/actions/medicalServices";
+import { createMedicalCertificate, deleteMedicalCertificate, listRecordMedicalCertificatesPage, updateMedicalCertificate } from "@/db/actions/medicalCertificates";
+import { createRecordMedicalService, deleteMedicalService, listRecordMedicalServicesPage, updateMedicalService } from "@/db/actions/medicalServices";
 import { formatBillingReference } from "@/app/_lib/billing-reference";
 import { formatDate, toDateInputValue } from "@/app/_lib/date-format";
 import { omitKey } from "@/app/_lib/object-utils";
 import { notify, notifyError } from "@/app/_lib/notifications";
 import { SortIcon } from "@/app/_components/sort-icon";
+import { ClientServerPagination } from "@/app/_components/client-server-pagination";
 
-type ServiceRow = Awaited<ReturnType<typeof listRecordMedicalServices>>[number];
-type CertificateRow = Awaited<ReturnType<typeof listRecordMedicalCertificates>>[number];
+type ServicePage = Awaited<ReturnType<typeof listRecordMedicalServicesPage>>;
+type CertificatePage = Awaited<ReturnType<typeof listRecordMedicalCertificatesPage>>;
+type ServiceRow = ServicePage["rows"][number];
+type CertificateRow = CertificatePage["rows"][number];
 type ServiceTypeOption = { id: number; label: string; targetProfile: string; paymentAmount: number; billingAmount: number; taxRate: number };
 type ProviderOption = { id: number; label: string; profile: string };
 type ServiceDraft = {
@@ -61,16 +62,20 @@ const certificateColumns = [
 
 const inputClass = "h-9 w-full min-w-32 rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-800 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100";
 
-export function MedicalRecordDetailsTables({ recordId, services, certificates, serviceTypes, providers }: {
+export function MedicalRecordDetailsTables({ recordId, services: initialServices, certificates: initialCertificates, serviceTypes, providers }: {
   recordId: number;
-  services: ServiceRow[];
-  certificates: CertificateRow[];
+  services: ServicePage;
+  certificates: CertificatePage;
   serviceTypes: ServiceTypeOption[];
   providers: ProviderOption[];
 }) {
   const router = useRouter();
-  const [serviceSort, setServiceSort] = useState<SortState>({ key: "date", desc: false });
-  const [certificateSort, setCertificateSort] = useState<SortState>({ key: "startDate", desc: false });
+  const [services, setServices] = useState(initialServices);
+  const [certificates, setCertificates] = useState(initialCertificates);
+  const [serviceSort, setServiceSort] = useState<SortState>({ key: initialServices.sort, desc: initialServices.sortDesc });
+  const [certificateSort, setCertificateSort] = useState<SortState>({ key: initialCertificates.sort, desc: initialCertificates.sortDesc });
+  const [servicesLoading, setServicesLoading] = useState(false);
+  const [certificatesLoading, setCertificatesLoading] = useState(false);
   const [serviceDrafts, setServiceDrafts] = useState<Record<number, ServiceDraft>>({});
   const [certificateDrafts, setCertificateDrafts] = useState<Record<number, CertificateDraft>>({});
   const [deletingServiceIds, setDeletingServiceIds] = useState<number[]>([]);
@@ -80,8 +85,34 @@ export function MedicalRecordDetailsTables({ recordId, services, certificates, s
   const [savingService, setSavingService] = useState<number | "new" | null>(null);
   const [savingCertificate, setSavingCertificate] = useState<number | "new" | null>(null);
 
-  const sortedServices = useMemo(() => sortRows(services, serviceSort), [services, serviceSort]);
-  const sortedCertificates = useMemo(() => sortRows(certificates, certificateSort), [certificates, certificateSort]);
+  const loadServices = async (page: number, sort = serviceSort) => {
+    setServicesLoading(true);
+    try {
+      setServices(await listRecordMedicalServicesPage(recordId, { page, sort: sort.key, sortDesc: sort.desc }));
+    } catch (error) {
+      notifyError(error, "Medical services could not be loaded.");
+    } finally {
+      setServicesLoading(false);
+    }
+  };
+  const loadCertificates = async (page: number, sort = certificateSort) => {
+    setCertificatesLoading(true);
+    try {
+      setCertificates(await listRecordMedicalCertificatesPage(recordId, { page, sort: sort.key, sortDesc: sort.desc }));
+    } catch (error) {
+      notifyError(error, "Medical certificates could not be loaded.");
+    } finally {
+      setCertificatesLoading(false);
+    }
+  };
+  const updateServiceSort = (sort: SortState) => {
+    setServiceSort(sort);
+    void loadServices(1, sort);
+  };
+  const updateCertificateSort = (sort: SortState) => {
+    setCertificateSort(sort);
+    void loadCertificates(1, sort);
+  };
 
   const saveService = async (row?: ServiceRow) => {
     const key = row?.id ?? "new";
@@ -104,6 +135,7 @@ export function MedicalRecordDetailsTables({ recordId, services, certificates, s
       } else {
         setNewService(null);
       }
+      await loadServices(services.page);
       router.refresh();
     } catch (error) {
       notifyError(error, "The service could not be saved.");
@@ -133,6 +165,7 @@ export function MedicalRecordDetailsTables({ recordId, services, certificates, s
       } else {
         setNewCertificate(null);
       }
+      await loadCertificates(certificates.page);
       router.refresh();
     } catch (error) {
       notifyError(error, "The medical certificate could not be saved.");
@@ -149,10 +182,10 @@ export function MedicalRecordDetailsTables({ recordId, services, certificates, s
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-max border-collapse text-left text-sm">
-          <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3" />{serviceColumns.map(([key, label]) => <th key={key} className="whitespace-nowrap px-5 py-3 font-semibold"><SortButton label={label} sort={serviceSort} sortKey={key} onSort={setServiceSort} /></th>)}</tr></thead>
+          <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3" />{serviceColumns.map(([key, label]) => <th key={key} className="whitespace-nowrap px-5 py-3 font-semibold"><SortButton label={label} sort={serviceSort} sortKey={key} onSort={updateServiceSort} /></th>)}</tr></thead>
           <tbody className="divide-y divide-slate-100">
             {newService ? <tr className="bg-teal-50/50"><td className="px-5 py-3"><ActionButtons saving={savingService === "new"} onSave={() => void saveService()} onCancel={() => setNewService(null)} /></td><ServiceFields draft={newService} types={serviceTypes} providers={providers} onChange={(patch) => setNewService((current) => current ? { ...current, ...patch } : current)} /></tr> : null}
-            {sortedServices.length ? sortedServices.map((row) => {
+            {services.rows.length ? services.rows.map((row) => {
               const draft = serviceDrafts[row.id];
               const deleting = deletingServiceIds.includes(row.id);
               const values = draft ?? serviceDraftFromRow(row);
@@ -166,6 +199,7 @@ export function MedicalRecordDetailsTables({ recordId, services, certificates, s
           </tbody>
         </table>
       </div>
+      <ClientServerPagination page={services.page} pageSize={services.pageSize} totalCount={services.totalCount} pending={servicesLoading} onPageChange={(page) => void loadServices(page)} />
     </section>
 
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -175,10 +209,10 @@ export function MedicalRecordDetailsTables({ recordId, services, certificates, s
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-max border-collapse text-left text-sm">
-          <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3" />{certificateColumns.map(([key, label]) => <th key={key} className="whitespace-nowrap px-5 py-3 font-semibold"><SortButton label={label} sort={certificateSort} sortKey={key} onSort={setCertificateSort} /></th>)}</tr></thead>
+          <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3" />{certificateColumns.map(([key, label]) => <th key={key} className="whitespace-nowrap px-5 py-3 font-semibold"><SortButton label={label} sort={certificateSort} sortKey={key} onSort={updateCertificateSort} /></th>)}</tr></thead>
           <tbody className="divide-y divide-slate-100">
             {newCertificate ? <tr className="bg-teal-50/50"><td className="px-5 py-3"><ActionButtons saving={savingCertificate === "new"} onSave={() => void saveCertificate()} onCancel={() => setNewCertificate(null)} /></td><CertificateFields draft={newCertificate} providers={providers} onChange={(patch) => setNewCertificate((current) => current ? { ...current, ...patch } : current)} /></tr> : null}
-            {sortedCertificates.length ? sortedCertificates.map((row) => {
+            {certificates.rows.length ? certificates.rows.map((row) => {
               const draft = certificateDrafts[row.id];
               const deleting = deletingCertificateIds.includes(row.id);
               const values = draft ?? certificateDraftFromRow(row);
@@ -192,6 +226,7 @@ export function MedicalRecordDetailsTables({ recordId, services, certificates, s
           </tbody>
         </table>
       </div>
+      <ClientServerPagination page={certificates.page} pageSize={certificates.pageSize} totalCount={certificates.totalCount} pending={certificatesLoading} onPageChange={(page) => void loadCertificates(page)} />
     </section>
   </div>;
 }
@@ -330,16 +365,6 @@ function certificateValues(draft: CertificateDraft) {
     endDate: draft.endDate ? new Date(`${draft.endDate}T00:00:00`) : null,
     observation: draft.observation || null,
   };
-}
-
-function sortRows<T extends Record<string, unknown>>(rows: T[], sort: SortState) {
-  return [...rows].sort((left, right) => compareValues(left[sort.key], right[sort.key]) * (sort.desc ? -1 : 1));
-}
-
-function compareValues(left: unknown, right: unknown) {
-  if (left instanceof Date && right instanceof Date) return left.getTime() - right.getTime();
-  if (typeof left === "number" && typeof right === "number") return left - right;
-  return String(left ?? "").localeCompare(String(right ?? ""), undefined, { numeric: true, sensitivity: "base" });
 }
 
 const certificateTypes = [

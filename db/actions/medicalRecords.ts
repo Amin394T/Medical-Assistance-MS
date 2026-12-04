@@ -26,6 +26,7 @@ export async function listMedicalRecords(options: MedicalRecordListOptions = {})
   const referenceFilter = filters?.referenceNumber.trim();
   const victimFilter = filters?.victimName.trim();
   const nationalIdFilter = filters?.victimNationalId.trim();
+  const managerFilter = filters?.manager.trim();
   if (policyFilter) {
     conditions.push(sql`instr(lower(${insurancePolicies.policyNumber}), lower(${policyFilter})) > 0`);
   }
@@ -42,6 +43,9 @@ export async function listMedicalRecords(options: MedicalRecordListOptions = {})
   }
   if (nationalIdFilter) {
     conditions.push(sql`instr(lower(coalesce(${medicalRecords.victimNationalId}, '')), lower(${nationalIdFilter})) > 0`);
+  }
+  if (managerFilter) {
+    conditions.push(sql`instr(lower(${medicalRecords.manager}), lower(${managerFilter})) > 0`);
   }
   const status = getRecordStatusCode(filters?.recordStatus);
   if (status) conditions.push(eq(medicalRecords.status, status));
@@ -98,6 +102,19 @@ export async function listMedicalRecords(options: MedicalRecordListOptions = {})
     page,
     pageSize,
   };
+}
+
+export async function listAllMedicalRecords(filters: NonNullable<MedicalRecordListOptions["filters"]>) {
+  const firstPage = await listMedicalRecords({ page: 1, pageSize: 100, filters });
+  const records = [...firstPage.records];
+  const pageCount = Math.ceil(firstPage.totalCount / firstPage.pageSize);
+
+  for (let page = 2; page <= pageCount; page += 1) {
+    const result = await listMedicalRecords({ page, pageSize: firstPage.pageSize, filters });
+    records.push(...result.records);
+  }
+
+  return records;
 }
 
 export async function getMedicalRecord(id: number) {

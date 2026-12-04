@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { RotateCcw, Save, SquarePen, SquarePlus, Trash2, X } from "lucide-react";
 import { createColumnHelper, createSortedRowModel, rowSortingFeature, tableFeatures, useTable } from "@tanstack/react-table";
 import type { SortingState } from "@tanstack/react-table";
@@ -13,13 +13,16 @@ import {
   updateInsuranceProvider,
   updateInsuranceProviderCommissions,
 } from "@/db/actions/insuranceProviders";
-import type { listInsuranceProviders } from "@/db/actions/insuranceProviders";
+import type { listInsuranceProvidersPage } from "@/db/actions/insuranceProviders";
 import { notify, notifyError } from "@/app/_lib/notifications";
 import { omitKey } from "@/app/_lib/object-utils";
 import { toggleSingleSort } from "@/app/_lib/table-sorting";
 import { SortIcon } from "@/app/_components/sort-icon";
+import { ServerGridPagination } from "@/app/_components/server-grid-pagination";
+import { buildGridListHref } from "@/app/_lib/grid-list-query";
 
-type ProviderRow = Awaited<ReturnType<typeof listInsuranceProviders>>[number];
+type ProviderList = Awaited<ReturnType<typeof listInsuranceProvidersPage>>;
+type ProviderRow = ProviderList["rows"][number];
 type ProviderDraft = { label: string; phone: string; email: string };
 type CommissionType = "AT" | "MD" | "VP" | "SS" | "MP";
 type CommissionDraft = { recordType: CommissionType; commission: string };
@@ -51,10 +54,11 @@ const columns = columnHelper.columns([
 const filterClass = "h-9 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-800 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-100";
 const inputClass = "h-9 w-full min-w-32 rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-800 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100";
 
-export function InsuranceProvidersTable({ rows }: { rows: ProviderRow[] }) {
+export function InsuranceProvidersTable({ rows, totalCount, page, pageSize, filters: initialFilters, sort, sortDesc }: ProviderList) {
+  const pathname = usePathname();
   const router = useRouter();
-  const [labelFilter, setLabelFilter] = useState("");
-  const [sorting, setSorting] = useState<SortingState>([{ id: "label", desc: false }]);
+  const [filters, setFilters] = useState(initialFilters);
+  const [sorting, setSorting] = useState<SortingState>([{ id: sort, desc: sortDesc }]);
   const [drafts, setDrafts] = useState<Record<string, ProviderDraft>>({});
   const [deleting, setDeleting] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState<Record<string, boolean>>({});
@@ -62,12 +66,25 @@ export function InsuranceProvidersTable({ rows }: { rows: ProviderRow[] }) {
   const [newSaving, setNewSaving] = useState(false);
   const [feesDialog, setFeesDialog] = useState<{ providerId: number; label: string; items: CommissionDraft[]; loading: boolean; saving: boolean } | null>(null);
 
-  const filteredRows = useMemo(() => rows.filter((row) => row.label.toLowerCase().includes(labelFilter.trim().toLowerCase())), [rows, labelFilter]);
-  const table = useTable({ features, columns, data: filteredRows, state: { sorting } });
+  useEffect(() => {
+    if (JSON.stringify(filters) === JSON.stringify(initialFilters)) return;
+    const timeout = window.setTimeout(() => {
+      router.replace(buildGridListHref(pathname, filters, 1, sorting[0]?.id ?? sort, sorting[0]?.desc ?? sortDesc), { scroll: false });
+    }, 300);
+    return () => window.clearTimeout(timeout);
+  }, [filters, initialFilters, pathname, router, sort, sortDesc, sorting]);
+  const table = useTable({ features, columns, data: rows, state: { sorting }, manualSorting: true });
 
   const resetTable = () => {
-    setLabelFilter("");
+    const emptyFilters = { label: "" };
+    setFilters(emptyFilters);
     setSorting([{ id: "label", desc: false }]);
+    router.replace(buildGridListHref(pathname, emptyFilters, 1, "label", false), { scroll: false });
+  };
+  const updateSort = (columnId: string) => {
+    const [next] = toggleSingleSort(sorting, columnId, { id: "label", desc: false });
+    setSorting([next]);
+    router.replace(buildGridListHref(pathname, filters, 1, next.id, next.desc), { scroll: false });
   };
   const startCreate = () => {
     setNewDraft({ label: "", phone: "", email: "" });
@@ -143,14 +160,13 @@ export function InsuranceProvidersTable({ rows }: { rows: ProviderRow[] }) {
 
   return <>
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="grid gap-3 px-5 py-5 sm:grid-cols-2 lg:grid-cols-3">
-        <label className="block"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Label</span><input value={labelFilter} onChange={(event) => setLabelFilter(event.target.value)} className={filterClass} placeholder="Any" /></label>
-        <div className="hidden lg:block" />
-        <div className="flex items-end justify-end gap-2"><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5" />Reset Table</button><button type="button" onClick={startCreate} disabled={newDraft !== null} className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50"><SquarePlus className="h-3.5 w-3.5" />Create Provider</button></div>
+      <div className="flex flex-wrap items-end gap-3 px-5 py-5">
+        <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Label</span><input value={filters.label} onChange={(event) => setFilters((current) => ({ ...current, label: event.target.value }))} className={filterClass} placeholder="Any" /></label>
+        <div className="ml-auto flex shrink-0 items-end justify-end gap-2"><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5" />Reset Table</button><button type="button" onClick={startCreate} disabled={newDraft !== null} className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50"><SquarePlus className="h-3.5 w-3.5" />Create Provider</button></div>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-max border-collapse text-left text-sm">
-          <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">{table.getHeaderGroups().map((group) => <tr key={group.id}><th className="px-5 py-3"></th>{group.headers.map((header) => { const sorted = header.column.getIsSorted(); return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => setSorting(toggleSingleSort(sorting, header.column.id))} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} /><SortIcon direction={sorted} /></button></th>; })}</tr>)}</thead>
+          <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">{table.getHeaderGroups().map((group) => <tr key={group.id}><th className="px-5 py-3"></th>{group.headers.map((header) => { const sorted = header.column.getIsSorted(); return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => updateSort(header.column.id)} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} /><SortIcon direction={sorted} /></button></th>; })}</tr>)}</thead>
           <tbody className="divide-y divide-slate-100">
             {newDraft ? <tr className="bg-teal-50/50"><td className="whitespace-nowrap px-5 py-3 align-top"><div className="flex gap-2"><button type="button" title="Save" onClick={() => void saveNew()} disabled={newSaving} className="rounded-md bg-teal-700 p-1.5 text-white hover:bg-teal-800 disabled:opacity-50"><Save className="h-4 w-4" /></button><button type="button" title="Cancel" onClick={() => setNewDraft(null)} disabled={newSaving} className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-100"><X className="h-4 w-4" /></button></div></td><td className="px-3 py-3"><input value={newDraft.label} onChange={(event) => setNewDraft({ ...newDraft, label: event.target.value })} className={inputClass} /></td><td className="px-3 py-3"><input value={newDraft.phone} onChange={(event) => setNewDraft({ ...newDraft, phone: event.target.value })} className={inputClass} /></td><td className="px-3 py-3"><input type="email" value={newDraft.email} onChange={(event) => setNewDraft({ ...newDraft, email: event.target.value })} className={inputClass} /></td><td className="px-3 py-3 text-slate-500">Configure after creating</td></tr> : null}
             {!table.getRowModel().rows.length && !newDraft ? <tr><td colSpan={columns.length + 1} className="px-5 py-16 text-center text-sm text-slate-500">No insurance providers match this filter.</td></tr> : table.getRowModel().rows.map((row) => {
@@ -169,13 +185,14 @@ export function InsuranceProvidersTable({ rows }: { rows: ProviderRow[] }) {
                     ? <button type="button" onClick={() => void openFees(provider)} className="font-medium text-teal-700 hover:underline">Edit fees</button>
                     : <input  type={cell.column.id === "email" ? "email" : "text"} value={values[cell.column.id as keyof ProviderDraft]} onChange={(event) => updateDraft({ [cell.column.id]: event.target.value })} className={inputClass} />
                   : cell.column.id === "recordFees"
-                    ? <button type="button" onClick={() => void openFees(provider)} className="font-medium text-teal-700 hover:underline">{provider.recordFees === null ? "Set fees" : Number(provider.recordFees).toFixed(2)}</button>
+                    ? <button type="button" onClick={() => void openFees(provider)} className="font-medium text-teal-700 hover:underline cursor-pointer">{provider.recordFees === null ? "0" : Number(provider.recordFees).toFixed(2)}</button>
                     : cell.getValue() == null || cell.getValue() === "" ? "—" : String(cell.getValue())}</td>)}
               </tr>;
             })}
           </tbody>
         </table>
       </div>
+      <ServerGridPagination pathname={pathname} page={page} pageSize={pageSize} totalCount={totalCount} filters={filters} sort={sorting[0]?.id ?? sort} sortDesc={sorting[0]?.desc ?? sortDesc} />
     </div>
     {feesDialog ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !feesDialog.saving) setFeesDialog(null); }}>
       <section  className="w-full max-w-xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">

@@ -63,7 +63,7 @@
     + content type: table of medical records, sorted by date, read-only ;
     + displayed columns: reference (formatted), insurance policy (as policy number), client company, insurance company, victim name (first and last name concatenated), victim national ID, accident date, status (color-coded), manager ;
     + filter: reference, policy number, client company, victim name, victim national ID, status (dropdown list), accident date (date range) ;
-    + behavior: clicking on reference redirects to record details page ;
+    + behavior: clicking on reference redirects to record details page; CSV download exports all rows matching the active filters, without pagination ;
 
 - record details :
     + domain: record management ;
@@ -102,6 +102,7 @@
     + content type: table of service providers, sorted by label, editable ;
     + displayed columns: all ;
     + filters: label, profile ;
+    + behavior: CSV download exports all rows matching the active filters ;
 
 - medical services :
     + domain: service management ;
@@ -114,7 +115,7 @@
     + content type: table of invoices, with a creation button, read-only;
     + displayed columns: all ;
     + filters: reference, record, cashed ;
-    + behavior: clicking on new invoice redirects to invoice creation; clicking on an invoice reference opens invoice details ;
+    + behavior: clicking on new invoice redirects to invoice creation; clicking on an invoice reference opens invoice details; CSV download exports all rows matching the active filters ;
 
 - invoice details :
     + domain: billing management ;
@@ -131,7 +132,7 @@
     + content type: list invoice settlements, with a creation button, read-only ;
     + displayed columns: all ;
     + filters: reference, service provider, reception date (date range), settled ;
-    + behavior: clicking on new settlement or on the reference value redirects to settlement details ;
+    + behavior: clicking on new settlement or on the reference value redirects to settlement details; CSV download exports all rows matching the active filters ;
 
 - settlement details:
     + domain: billing management ;
@@ -149,7 +150,7 @@
     + content type: list of invoice collections, with a creation button ;
     + displayed columns: all ;
     + filters: reference, insurance provider, request date (date range), collected ;
-    + behavior: clicking on new collection or on the reference value redirects to collection details ;
+    + behavior: clicking on new collection or on the reference value redirects to collection details; CSV download exports all rows matching the active filters ;
 
 - collection details :
     + domain: billing management ;

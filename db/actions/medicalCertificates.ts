@@ -1,12 +1,15 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { asc, count, desc, eq } from "drizzle-orm";
 
 import { db } from "../index";
 import { touchMedicalRecord } from "./medicalRecordAudit";
 import { medicalCertificates, serviceProviders } from "../schemas";
 import type { MedicalCertificate, NewMedicalCertificate } from "../schemas";
 import { medicalCertificateInputSchema, positiveIdSchema } from "./validation";
+import { getGridPage } from "./gridList";
+import type { GridListOptions } from "./gridListTypes";
+import { gridListOptionsSchema } from "./validation";
 
 export async function listRecordMedicalCertificates(recordId: number) {
   recordId = positiveIdSchema.parse(recordId);
@@ -20,6 +23,50 @@ export async function listRecordMedicalCertificates(recordId: number) {
     ...medical_certificates,
     serviceProvider: service_providers?.label ?? null,
   }));
+}
+
+const RECORD_CERTIFICATE_SORT_KEYS = [
+  "type", "serviceProvider", "compensationRate", "dayCount", "startDate", "endDate", "observation",
+] as const;
+
+export async function listRecordMedicalCertificatesPage(recordId: number, options: GridListOptions = {}) {
+  recordId = positiveIdSchema.parse(recordId);
+  options = gridListOptionsSchema.parse(options);
+  const [countRow] = await db.select({ total: count() }).from(medicalCertificates)
+    .where(eq(medicalCertificates.medicalRecordId, recordId));
+  const totalCount = countRow?.total ?? 0;
+  const { page, pageSize, offset } = getGridPage(totalCount, options);
+  const sort = isRecordCertificateSortKey(options.sort) ? options.sort : "startDate";
+  const sortColumn = sort === "serviceProvider" ? serviceProviders.label
+    : sort === "compensationRate" ? medicalCertificates.compensationRate
+      : sort === "dayCount" ? medicalCertificates.dayCount
+        : sort === "startDate" ? medicalCertificates.startDate
+          : sort === "endDate" ? medicalCertificates.endDate
+            : sort === "observation" ? medicalCertificates.observation : medicalCertificates.type;
+  const direction = options.sortDesc === true ? desc : asc;
+  const rows = await db.select({
+    certificate: medicalCertificates,
+    serviceProvider: serviceProviders.label,
+  }).from(medicalCertificates)
+    .leftJoin(serviceProviders, eq(medicalCertificates.serviceProviderId, serviceProviders.id))
+    .where(eq(medicalCertificates.medicalRecordId, recordId))
+    .orderBy(direction(sortColumn), asc(medicalCertificates.id))
+    .limit(pageSize).offset(offset);
+  return {
+    rows: rows.map(({ certificate, serviceProvider }) => ({
+      ...certificate,
+      serviceProvider: serviceProvider ?? null,
+    })),
+    totalCount,
+    page,
+    pageSize,
+    sort,
+    sortDesc: options.sortDesc === true,
+  };
+}
+
+function isRecordCertificateSortKey(value: unknown): value is typeof RECORD_CERTIFICATE_SORT_KEYS[number] {
+  return RECORD_CERTIFICATE_SORT_KEYS.some((key) => key === value);
 }
 
 export async function createMedicalCertificate(recordId: number, input: NewMedicalCertificate) {

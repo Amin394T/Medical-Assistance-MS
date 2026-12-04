@@ -57,27 +57,42 @@ export async function updateInsuranceProviderCommissions(providerId: number, ite
   return commissions;
 }
 
-const INSURANCE_PROVIDER_SORT_KEYS = ["label", "phone", "email"] as const;
+const INSURANCE_PROVIDER_SORT_KEYS = ["label", "phone", "email", "recordFees"] as const;
 
 export async function listInsuranceProvidersPage(options: GridListOptions = {}) {
   options = gridListOptionsSchema.parse(options);
   const search = options.search?.trim() ?? "";
+  const labelFilter = options.filters?.label?.trim() ?? "";
   const contains = (value: SQLWrapper) => sql`instr(lower(coalesce(cast(${value} as text), '-')), lower(${search})) > 0`;
-  const condition = search
-    ? or(
+  const conditions = [
+    labelFilter ? sql`instr(lower(${insuranceProviders.label}), lower(${labelFilter})) > 0` : undefined,
+    search ? or(
       contains(insuranceProviders.label),
       contains(insuranceProviders.phone),
       contains(insuranceProviders.email),
-    )
-    : undefined;
+    ) : undefined,
+  ];
+  const condition = and(...conditions);
   const [countRow] = await db.select({ total: count() }).from(insuranceProviders).where(condition);
   const totalCount = countRow?.total ?? 0;
   const { page, pageSize, offset } = getGridPage(totalCount, options);
   const sort = isInsuranceProviderSortKey(options.sort) ? options.sort : "label";
-  const sortColumn = sort === "label" ? insuranceProviders.label : sort === "phone" ? insuranceProviders.phone : insuranceProviders.email;
+  const sortColumn = sort === "label" ? insuranceProviders.label
+    : sort === "phone" ? insuranceProviders.phone
+      : sort === "email" ? insuranceProviders.email : insuranceCommissions.commission;
   const rows = await db
-    .select()
+    .select({
+      id: insuranceProviders.id,
+      label: insuranceProviders.label,
+      phone: insuranceProviders.phone,
+      email: insuranceProviders.email,
+      recordFees: insuranceCommissions.commission,
+    })
     .from(insuranceProviders)
+    .leftJoin(insuranceCommissions, and(
+      eq(insuranceCommissions.providerId, insuranceProviders.id),
+      eq(insuranceCommissions.recordType, "AT"),
+    ))
     .where(condition)
     .orderBy(options.sortDesc === false ? asc(sortColumn) : desc(sortColumn), asc(insuranceProviders.id))
     .limit(pageSize)
@@ -88,6 +103,7 @@ export async function listInsuranceProvidersPage(options: GridListOptions = {}) 
     page,
     pageSize,
     search,
+    filters: { label: labelFilter },
     sort,
     sortDesc: options.sortDesc !== false,
   };

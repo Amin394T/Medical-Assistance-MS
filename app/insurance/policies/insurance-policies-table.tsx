@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import {
   RotateCcw,
   Search,
@@ -20,10 +21,13 @@ import { formatDate, formatDateTime } from "@/app/_lib/date-format";
 import { notifyError } from "@/app/_lib/notifications";
 import { toggleSingleSort } from "@/app/_lib/table-sorting";
 import { SortIcon } from "@/app/_components/sort-icon";
+import { ServerGridPagination } from "@/app/_components/server-grid-pagination";
+import { buildGridListHref } from "@/app/_lib/grid-list-query";
 import { listInsurancePolicyEmployees } from "@/db/actions/insurancePolicies";
-import type { listInsurancePolicies } from "@/db/actions/insurancePolicies";
+import type { listInsurancePoliciesPage } from "@/db/actions/insurancePolicies";
 
-type PolicyRow = Awaited<ReturnType<typeof listInsurancePolicies>>[number];
+type PolicyList = Awaited<ReturnType<typeof listInsurancePoliciesPage>>;
+type PolicyRow = PolicyList["rows"][number];
 
 const features = tableFeatures({
   rowSortingFeature,
@@ -62,27 +66,33 @@ const statusClasses: Record<PolicyRow["status"], string> = {
 
 const filterClass = "h-9 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-800 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-100";
 
-export function InsurancePoliciesTable({ rows }: { rows: PolicyRow[] }) {
-  const [policyNumber, setPolicyNumber] = useState("");
-  const [clientCompany, setClientCompany] = useState("");
-  const [status, setStatus] = useState("");
-  const [sorting, setSorting] = useState<SortingState>([{ id: "statusDate", desc: true }]);
+export function InsurancePoliciesTable({ rows, totalCount, page, pageSize, filters: initialFilters, sort, sortDesc }: PolicyList) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [filters, setFilters] = useState(initialFilters);
+  const [sorting, setSorting] = useState<SortingState>([{ id: sort, desc: sortDesc }]);
   const [dialog, setDialog] = useState<{ policyId: number; employees: string[]; loading: boolean } | null>(null);
   const [employeeQuery, setEmployeeQuery] = useState("");
 
-  const filteredRows = useMemo(() => rows.filter((row) =>
-    row.policyNumber.toLowerCase().includes(policyNumber.trim().toLowerCase()) &&
-    row.clientCompany.toLowerCase().includes(clientCompany.trim().toLowerCase()) &&
-    (!status || row.status === status),
-  ), [rows, policyNumber, clientCompany, status]);
-
-  const table = useTable({ features, columns, data: filteredRows, state: { sorting } });
+  useEffect(() => {
+    if (JSON.stringify(filters) === JSON.stringify(initialFilters)) return;
+    const timeout = window.setTimeout(() => {
+      router.replace(buildGridListHref(pathname, filters, 1, sorting[0]?.id ?? sort, sorting[0]?.desc ?? sortDesc), { scroll: false });
+    }, 300);
+    return () => window.clearTimeout(timeout);
+  }, [filters, initialFilters, pathname, router, sort, sortDesc, sorting]);
+  const table = useTable({ features, columns, data: rows, state: { sorting }, manualSorting: true });
 
   const resetTable = () => {
-    setPolicyNumber("");
-    setClientCompany("");
-    setStatus("");
+    const emptyFilters = { policyNumber: "", clientCompany: "", status: "" };
+    setFilters(emptyFilters);
     setSorting([{ id: "statusDate", desc: true }]);
+    router.replace(buildGridListHref(pathname, emptyFilters, 1, "statusDate", true), { scroll: false });
+  };
+  const updateSort = (columnId: string) => {
+    const [next] = toggleSingleSort(sorting, columnId, { id: "statusDate", desc: true });
+    setSorting([next]);
+    router.replace(buildGridListHref(pathname, filters, 1, next.id, next.desc), { scroll: false });
   };
 
   const openEmployees = async (policyId: number) => {
@@ -100,18 +110,18 @@ export function InsurancePoliciesTable({ rows }: { rows: PolicyRow[] }) {
   return (
     <>
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="grid gap-3 px-5 py-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          <label className="block"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Policy Number</span><input value={policyNumber} onChange={(event) => setPolicyNumber(event.target.value)} className={filterClass} placeholder="Any" /></label>
-          <label className="block"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Client Company</span><input value={clientCompany} onChange={(event) => setClientCompany(event.target.value)} className={filterClass} placeholder="Any" /></label>
-          <label className="block"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Status</span><select value={status} onChange={(event) => setStatus(event.target.value)} className={filterClass}><option value="">All statuses</option><option value="VLD">Valid</option><option value="SPD">Suspended</option><option value="TRM">Terminated</option></select></label>
-          <div className="flex items-end justify-end"><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5" />Reset Table</button></div>
+        <div className="flex flex-wrap items-end gap-3 px-5 py-5">
+          <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Policy Number</span><input value={filters.policyNumber} onChange={(event) => setFilters((current) => ({ ...current, policyNumber: event.target.value }))} className={filterClass} placeholder="Any" /></label>
+          <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Client Company</span><input value={filters.clientCompany} onChange={(event) => setFilters((current) => ({ ...current, clientCompany: event.target.value }))} className={filterClass} placeholder="Any" /></label>
+          <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Status</span><select value={filters.status} onChange={(event) => setFilters((current) => ({ ...current, status: event.target.value }))} className={filterClass}><option value="">All statuses</option><option value="VLD">Valid</option><option value="SPD">Suspended</option><option value="TRM">Terminated</option></select></label>
+          <div className="ml-auto flex shrink-0 items-end justify-end"><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5" />Reset Table</button></div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-max border-collapse text-left text-sm">
             <thead className="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               {table.getHeaderGroups().map((group) => <tr key={group.id}>{group.headers.map((header) => {
                 const sorted = header.column.getIsSorted();
-                return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => setSorting(toggleSingleSort(sorting, header.column.id, { id: "statusDate", desc: true }))} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} /><SortIcon direction={sorted} /></button></th>;
+                return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => updateSort(header.column.id)} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} /><SortIcon direction={sorted} /></button></th>;
               })}</tr>)}
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -131,6 +141,7 @@ export function InsurancePoliciesTable({ rows }: { rows: PolicyRow[] }) {
             </tbody>
           </table>
         </div>
+        <ServerGridPagination pathname={pathname} page={page} pageSize={pageSize} totalCount={totalCount} filters={filters} sort={sorting[0]?.id ?? sort} sortDesc={sorting[0]?.desc ?? sortDesc} />
       </div>
 
       {dialog ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setDialog(null); }}>

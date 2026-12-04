@@ -13,6 +13,7 @@ export const gridListOptionsSchema = z.object({
   page: z.number().int().positive().optional(),
   pageSize: z.number().int().positive().optional(),
   search: z.string().optional(),
+  filters: z.record(z.string(), z.string()).optional(),
   sort: z.string().optional(),
   sortDesc: z.boolean().optional(),
 }).strict();
@@ -39,6 +40,7 @@ export const medicalRecordListOptionsSchema = z.object({
     victimName: z.string(),
     victimNationalId: z.string(),
     recordStatus: z.enum(["", "In Progress", "Disputed", "Rejected", "Closed", "Abandoned"]),
+    manager: z.string(),
     accidentFrom: z.string().regex(/^(?:\d{4}-\d{2}-\d{2})?$/),
     accidentTo: z.string().regex(/^(?:\d{4}-\d{2}-\d{2})?$/),
   }).strict().optional(),

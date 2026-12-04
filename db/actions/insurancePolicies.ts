@@ -1,6 +1,6 @@
 "use server";
 
-import { asc, count, desc, eq, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, or, sql } from "drizzle-orm";
 
 import { db } from "../index";
 import { getGridPage } from "./gridList";
@@ -29,20 +29,32 @@ export async function listInsurancePolicies() {
 export async function listInsurancePoliciesPage(options: GridListOptions = {}) {
   options = gridListOptionsSchema.parse(options);
   const search = options.search?.trim() ?? "";
+  const filters = options.filters ?? {};
+  const policyNumber = filters.policyNumber?.trim() ?? "";
+  const clientCompany = filters.clientCompany?.trim() ?? "";
+  const status = filters.status === "VLD" || filters.status === "SPD" || filters.status === "TRM" ? filters.status : "";
   const statusLabel = sql`case ${insurancePolicies.status} when 'VLD' then 'Valid' when 'SPD' then 'Suspended' when 'TRM' then 'Terminated' end`;
-  const condition = search ? or(
+  const conditions = [
+    policyNumber ? sql`instr(lower(${insurancePolicies.policyNumber}), lower(${policyNumber})) > 0` : undefined,
+    clientCompany ? sql`instr(lower(${insurancePolicies.clientCompany}), lower(${clientCompany})) > 0` : undefined,
+    status ? eq(insurancePolicies.status, status) : undefined,
+    search ? or(
     sql`instr(lower(${insurancePolicies.policyNumber}), lower(${search})) > 0`,
     sql`instr(lower(${insurancePolicies.clientCompany}), lower(${search})) > 0`,
     sql`instr(lower(${statusLabel}), lower(${search})) > 0`,
-  ) : undefined;
+    ) : undefined,
+  ];
+  const condition = and(...conditions);
   const [countRow] = await db.select({ total: count() }).from(insurancePolicies).where(condition);
   const totalCount = countRow?.total ?? 0;
   const { page, pageSize, offset } = getGridPage(totalCount, options);
   const sortDesc = options.sortDesc !== false;
+  const sort = isInsurancePolicySortKey(options.sort) ? options.sort : "statusDate";
+  const sortColumn = sort === "insuranceCompany" ? insuranceProviders.label : insurancePolicies[sort];
   const rows = await db.select().from(insurancePolicies)
     .innerJoin(insuranceProviders, eq(insurancePolicies.insuranceProviderId, insuranceProviders.id))
     .where(condition)
-    .orderBy(sortDesc ? desc(insurancePolicies.statusDate) : asc(insurancePolicies.statusDate), asc(insurancePolicies.id))
+    .orderBy(sortDesc ? desc(sortColumn) : asc(sortColumn), asc(insurancePolicies.id))
     .limit(pageSize).offset(offset);
   return {
     rows: rows.map(({ insurance_policies, insurance_providers }) => ({
@@ -54,9 +66,27 @@ export async function listInsurancePoliciesPage(options: GridListOptions = {}) {
     page,
     pageSize,
     search,
-    sort: "statusDate",
+    filters: { policyNumber, clientCompany, status },
+    sort,
     sortDesc,
   };
+}
+
+const INSURANCE_POLICY_SORT_KEYS = [
+  "policyNumber",
+  "clientCompany",
+  "clientActivity",
+  "clientAddress",
+  "clientCity",
+  "type",
+  "status",
+  "statusDate",
+  "uploadDate",
+  "insuranceCompany",
+] as const;
+
+function isInsurancePolicySortKey(value: unknown): value is typeof INSURANCE_POLICY_SORT_KEYS[number] {
+  return INSURANCE_POLICY_SORT_KEYS.some((key) => key === value);
 }
 
 export async function listInsurancePolicyEmployees(policyIdValue: number) {

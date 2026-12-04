@@ -7,6 +7,7 @@ export type MedicalRecordFilters = {
   victimName: string;
   victimNationalId: string;
   recordStatus: string;
+  manager: string;
   accidentFrom: string;
   accidentTo: string;
 };

@@ -26,6 +26,7 @@ export async function loadMedicalRecordList(searchParams: Promise<SearchParams>)
     victimName: getParam(params.victimName),
     victimNationalId: getParam(params.victimNationalId),
     recordStatus: getParam(params.recordStatus),
+    manager: getParam(params.manager),
     accidentFrom: getParam(params.accidentFrom),
     accidentTo: getParam(params.accidentTo),
   };

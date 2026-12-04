@@ -11,11 +11,14 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import type { SortingState } from "@tanstack/react-table";
-import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, RotateCcw } from "lucide-react";
 import { formatDateTime } from "@/app/_lib/date-format";
 import { toggleSingleSort } from "@/app/_lib/table-sorting";
 import { formatMedicalRecordReference } from "@/app/_lib/medical-record-reference";
 import { SortIcon } from "@/app/_components/sort-icon";
+import { downloadCsvFile } from "@/app/_lib/csv-export";
+import { listAllMedicalRecords } from "@/db/actions/medicalRecords";
+import { notifyError } from "@/app/_lib/notifications";
 
 import type { loadMedicalRecordList } from "@/app/_lib/medical-record-list";
 import type { MedicalRecordFilters } from "@/db/actions/medicalRecordListTypes";
@@ -54,6 +57,7 @@ const EMPTY_FILTERS: MedicalRecordFilters = {
   victimName: "",
   victimNationalId: "",
   recordStatus: "",
+  manager: "",
   accidentFrom: "",
   accidentTo: "",
 };
@@ -63,6 +67,7 @@ export function MedicalRecordsTable({ records, totalCount, page, pageSize, filte
   const router = useRouter();
   const [filters, setFilters] = useState(initialFilters);
   const [sorting, setSorting] = useState<SortingState>([{ id: sort, desc: sortDesc }]);
+  const [exporting, setExporting] = useState(false);
   const sortBy = sorting[0]?.id ?? sort;
   const sortDescending = sorting[0]?.desc ?? sortDesc;
 
@@ -89,6 +94,27 @@ export function MedicalRecordsTable({ records, totalCount, page, pageSize, filte
     setSorting([{ id: "accidentDate", desc: true }]);
     router.replace(buildListHref(pathname, EMPTY_FILTERS, 1, "accidentDate", true), { scroll: false });
   };
+  const exportRows = async () => {
+    setExporting(true);
+    try {
+      const allRecords = await listAllMedicalRecords(filters);
+      downloadCsvFile("medical-records.csv", ["Reference", "Policy Number", "Client Company", "Insurance Company", "Victim Name", "Victim National ID", "Accident Date", "Status", "Manager"], allRecords.map((record) => [
+        formatMedicalRecordReference(record.type, record.reference),
+        record.policy,
+        record.clientCompany,
+        record.insuranceCompany,
+        record.victimName,
+        record.victimNationalId,
+        formatDateTime(record.accidentDate),
+        record.status,
+        record.manager,
+      ]));
+    } catch (error) {
+      notifyError(error, "Medical records could not be exported.");
+    } finally {
+      setExporting(false);
+    }
+  };
   const toggleSort = (columnId: string) => {
     const [nextSort] = toggleSingleSort(sorting, columnId, { id: "accidentDate", desc: true });
     setSorting([nextSort]);
@@ -97,16 +123,19 @@ export function MedicalRecordsTable({ records, totalCount, page, pageSize, filte
 
   return (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="grid gap-3 lg:grid-cols-3 xl:grid-cols-4 px-5 py-5">
+          <div className="flex items-end">
+            <div className="flex flex-wrap items-end gap-3 p-5">
+              <FilterInput label="Reference" value={filters.referenceNumber} onChange={(value) => updateFilter("referenceNumber", value)} />
               <FilterInput label="Policy Number" value={filters.policyNumber} onChange={(value) => updateFilter("policyNumber", value)} />
               <FilterInput label="Client Company" value={filters.clientCompany} onChange={(value) => updateFilter("clientCompany", value)} />
-              <FilterInput label="Reference" value={filters.referenceNumber} onChange={(value) => updateFilter("referenceNumber", value)} />
               <FilterInput label="Victim Name" value={filters.victimName} onChange={(value) => updateFilter("victimName", value)} />
               <FilterInput label="Victim National ID" value={filters.victimNationalId} onChange={(value) => updateFilter("victimNationalId", value)} />
-              <label className="block"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Status</span><select value={filters.recordStatus} onChange={(event) => updateFilter("recordStatus", event.target.value)} className={filterClass}><option value="">All statuses</option>{["In Progress", "Disputed", "Rejected", "Closed", "Abandoned"].map((status) => <option key={status} value={status}>{status}</option>)}</select></label>
-              <div><span className="mb-1 block text-[11px] font-semibold text-slate-500">Accident Date</span><div className="grid grid-cols-2 gap-2"><input type="date" value={filters.accidentFrom} onChange={(event) => updateFilter("accidentFrom", event.target.value)} className={filterClass} /><input type="date" value={filters.accidentTo} onChange={(event) => updateFilter("accidentTo", event.target.value)} className={filterClass} /></div></div>
-              <div className="mt-5 flex justify-end"><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5"/>Reset Table</button></div>
+              <FilterInput label="Manager" value={filters.manager} onChange={(value) => updateFilter("manager", value)} />
+              <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Status</span><select value={filters.recordStatus} onChange={(event) => updateFilter("recordStatus", event.target.value)} className={filterClass}><option value="">All statuses</option>{["In Progress", "Disputed", "Rejected", "Closed", "Abandoned"].map((status) => <option key={status} value={status}>{status}</option>)}</select></label>
+              <div className="w-full max-w-72"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Accident Date</span><div className="grid grid-cols-2 gap-2"><input type="date" value={filters.accidentFrom} onChange={(event) => updateFilter("accidentFrom", event.target.value)} className={filterClass} /><input type="date" value={filters.accidentTo} onChange={(event) => updateFilter("accidentTo", event.target.value)} className={filterClass} /></div></div>
             </div>
+            <div className="flex gap-2 h-fit p-5"><button type="button" onClick={() => void exportRows()} disabled={exporting} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700 disabled:opacity-50"><Download className="h-3.5 w-3.5"/>Download</button><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5"/>Reset</button></div>
+          </div>
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-312.5 border-collapse text-left text-sm">
@@ -129,7 +158,7 @@ export function MedicalRecordsTable({ records, totalCount, page, pageSize, filte
   );
 }
 
-function FilterInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) { return <label className="block"><span className="mb-1 block text-[11px] font-semibold text-slate-500">{label}</span><input value={value} onChange={(event) => onChange(event.target.value)} className={filterClass} placeholder="Any" /></label>; }
+function FilterInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) { return <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">{label}</span><input value={value} onChange={(event) => onChange(event.target.value)} className={filterClass} placeholder="Any" /></label>; }
 
 function filtersEqual(left: MedicalRecordFilters, right: MedicalRecordFilters) {
   return left.policyNumber === right.policyNumber &&
@@ -138,6 +167,7 @@ function filtersEqual(left: MedicalRecordFilters, right: MedicalRecordFilters) {
     left.victimName === right.victimName &&
     left.victimNationalId === right.victimNationalId &&
     left.recordStatus === right.recordStatus &&
+    left.manager === right.manager &&
     left.accidentFrom === right.accidentFrom &&
     left.accidentTo === right.accidentTo;
 }

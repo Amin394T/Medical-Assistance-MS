@@ -1,14 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
-import { createInvoiceCollection, deleteInvoiceCollection, updateInvoiceCollection } from "@/db/actions/invoiceCollections";
+import {
+  createInvoiceCollection,
+  deleteInvoiceCollection,
+  listAvailableCollectionInvoicesPage,
+  listInvoiceCollectionInvoicesPage,
+  updateInvoiceCollection,
+} from "@/db/actions/invoiceCollections";
 import { formatDate, toDateInputValue } from "@/app/_lib/date-format";
 import { formatBillingReference } from "@/app/_lib/billing-reference";
 import { formatMedicalRecordReference } from "@/app/_lib/medical-record-reference";
 import { notify, notifyError } from "@/app/_lib/notifications";
 import { paymentModes } from "@/app/_lib/payment-modes";
+import { ClientServerPagination } from "@/app/_components/client-server-pagination";
 
 type ProviderOption = { id: number; label: string };
 type InvoiceOption = {
@@ -33,18 +40,23 @@ type CollectionValue = {
   bank: string | null;
   collected: boolean;
   collectionDate: Date | null;
-  invoices: Omit<InvoiceOption, "insuranceProviderId">[];
+  invoiceIds: number[];
 };
 
-export function InvoiceCollectionForm({ providers, availableInvoices = [], collection, requestDate }: {
+type CollectionInvoiceOption = Omit<InvoiceOption, "insuranceProviderId">;
+
+export function InvoiceCollectionForm({ providers, availableInvoices = [], availableInvoicesPage, collectionInvoices = [], collectionInvoicesPage, collection, requestDate }: {
   providers: ProviderOption[];
   availableInvoices?: InvoiceOption[];
+  availableInvoicesPage?: { page: number; pageSize: number; totalCount: number };
+  collectionInvoices?: CollectionInvoiceOption[];
+  collectionInvoicesPage?: { page: number; pageSize: number; totalCount: number };
   collection?: CollectionValue;
   requestDate: Date;
 }) {
   const router = useRouter();
   const [providerId, setProviderId] = useState(String(collection?.insuranceProviderId ?? ""));
-  const [selectedIds, setSelectedIds] = useState<number[]>(collection?.invoices.map(({ id }) => id) ?? []);
+  const [selectedIds, setSelectedIds] = useState<number[]>(collection?.invoiceIds ?? []);
   const [paymentMode, setPaymentMode] = useState(collection?.paymentMode ?? "");
   const [paymentReference, setPaymentReference] = useState(collection?.paymentReference ?? "");
   const [bank, setBank] = useState(collection?.bank ?? "");
@@ -52,15 +64,67 @@ export function InvoiceCollectionForm({ providers, availableInvoices = [], colle
   const [collectionDate, setCollectionDate] = useState(collection?.collectionDate ? toDateInputValue(collection.collectionDate) : "");
   const [recordFilter, setRecordFilter] = useState("");
   const [pending, setPending] = useState(false);
-  const invoices = useMemo(() => {
-    const current = collection?.invoices.map((invoice) => ({ ...invoice, insuranceProviderId: collection.insuranceProviderId })) ?? [];
-    const source = collection ? current : availableInvoices;
-    return source.filter((invoice) => String(invoice.insuranceProviderId) === providerId &&
-      (collection || formatMedicalRecordReference(invoice.medicalRecordType, invoice.medicalRecordReference).toLowerCase().includes(recordFilter.trim().toLowerCase())));
-  }, [availableInvoices, collection, providerId, recordFilter]);
-  const total = invoices.filter(({ id }) => selectedIds.includes(id)).reduce((sum, invoice) => sum + invoice.totalAmount, 0);
+  const [invoiceRows, setInvoiceRows] = useState(providerId ? availableInvoices : []);
+  const [collectionRows, setCollectionRows] = useState(collectionInvoices);
+  const [invoicePage, setInvoicePage] = useState(providerId
+    ? availableInvoicesPage ?? { page: 1, pageSize: 25, totalCount: availableInvoices.length }
+    : { page: 1, pageSize: 25, totalCount: 0 });
+  const [collectionPage, setCollectionPage] = useState(collectionInvoicesPage ?? { page: 1, pageSize: 25, totalCount: collectionInvoices.length });
+  const [loadingInvoices, setLoadingInvoices] = useState(false);
+  const [selectedInvoices, setSelectedInvoices] = useState<Record<number, InvoiceOption>>({});
+  const requestId = useRef(0);
+  const invoices = collection ? collectionRows : invoiceRows;
+  const total = collection?.totalAmount ?? Object.values(selectedInvoices).reduce((sum, invoice) => sum + invoice.totalAmount, 0);
 
-  const toggleInvoice = (id: number, checked: boolean) => setSelectedIds((ids) => checked ? [...ids, id] : ids.filter((value) => value !== id));
+  const loadAvailableInvoices = useCallback(async (page: number) => {
+    if (!providerId) {
+      setInvoiceRows([]);
+      setInvoicePage({ page: 1, pageSize: 25, totalCount: 0 });
+      return;
+    }
+    const request = ++requestId.current;
+    setLoadingInvoices(true);
+    try {
+      const result = await listAvailableCollectionInvoicesPage(Number(providerId), recordFilter, { page });
+      if (request !== requestId.current) return;
+      setInvoiceRows(result.rows);
+      setInvoicePage({ page: result.page, pageSize: result.pageSize, totalCount: result.totalCount });
+    } catch (error) {
+      if (request === requestId.current) notifyError(error, "Invoices could not be loaded.");
+    } finally {
+      if (request === requestId.current) setLoadingInvoices(false);
+    }
+  }, [providerId, recordFilter]);
+
+  const loadCollectionInvoices = async (page: number) => {
+    if (!collection) return;
+    setLoadingInvoices(true);
+    try {
+      const result = await listInvoiceCollectionInvoicesPage(collection.id, { page });
+      setCollectionRows(result.rows);
+      setCollectionPage({ page: result.page, pageSize: result.pageSize, totalCount: result.totalCount });
+    } catch (error) {
+      notifyError(error, "Collection invoices could not be loaded.");
+    } finally {
+      setLoadingInvoices(false);
+    }
+  };
+
+  useEffect(() => {
+    if (collection) return;
+    const timeout = window.setTimeout(() => void loadAvailableInvoices(1), 250);
+    return () => window.clearTimeout(timeout);
+  }, [collection, loadAvailableInvoices]);
+
+  const toggleInvoice = (invoice: InvoiceOption | CollectionInvoiceOption, checked: boolean) => {
+    setSelectedIds((ids) => checked ? [...ids, invoice.id] : ids.filter((value) => value !== invoice.id));
+    setSelectedInvoices((current) => {
+      if (checked) return { ...current, [invoice.id]: { ...invoice, insuranceProviderId: collection?.insuranceProviderId ?? Number(providerId) } };
+      const next = { ...current };
+      delete next[invoice.id];
+      return next;
+    });
+  };
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setPending(true);
@@ -108,7 +172,7 @@ export function InvoiceCollectionForm({ providers, availableInvoices = [], colle
   return <form onSubmit={submit} className="space-y-5">
     <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-      <label className="block"><FieldLabel>Insurance Provider</FieldLabel><select required value={providerId} disabled={Boolean(collection)} onChange={(event) => { setProviderId(event.target.value); setSelectedIds([]); }} className={inputClass}><option value="">Select a provider</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
+      <label className="block"><FieldLabel>Insurance Provider</FieldLabel><select required value={providerId} disabled={Boolean(collection)} onChange={(event) => { setProviderId(event.target.value); setSelectedIds([]); setSelectedInvoices({}); }} className={inputClass}><option value="">Select a provider</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
       <ReadOnlyField label="Request Date" value={formatDate(collection?.requestDate ?? requestDate)} />
       <ReadOnlyField label="Total Amount" value={total.toFixed(2)} />
       <label className="block"><FieldLabel>Payment Mode</FieldLabel><select value={paymentMode} onChange={(event) => setPaymentMode(event.target.value as typeof paymentMode)} className={inputClass}>{paymentModes.map((mode) => <option key={mode.value} value={mode.value}>{mode.label}</option>)}</select></label>
@@ -130,12 +194,19 @@ export function InvoiceCollectionForm({ providers, availableInvoices = [], colle
             {collection ? null : <th className="px-5 py-3 font-semibold">Select</th>}<th className="px-5 py-3 font-semibold">Reference</th><th className="px-5 py-3 font-semibold">Record</th><th className="px-5 py-3 font-semibold">Issue Date</th><th className="px-5 py-3 text-right font-semibold">Total Amount</th>
           </tr></thead>
           <tbody className="divide-y divide-slate-100">{invoices.map((invoice) => <tr key={invoice.id} className="transition-colors hover:bg-teal-50/40">
-            {collection ? null : <td className="px-5 py-4"><input type="checkbox" checked={selectedIds.includes(invoice.id)} onChange={(event) => toggleInvoice(invoice.id, event.target.checked)} className="h-4 w-4 accent-teal-700" /></td>}
+            {collection ? null : <td className="px-5 py-4"><input type="checkbox" checked={selectedIds.includes(invoice.id)} onChange={(event) => toggleInvoice(invoice, event.target.checked)} className="h-4 w-4 accent-teal-700" /></td>}
             <td className="whitespace-nowrap px-5 py-4">{formatBillingReference("invoice", invoice.reference)}</td><td className="whitespace-nowrap px-5 py-4">{formatMedicalRecordReference(invoice.medicalRecordType, invoice.medicalRecordReference)}</td><td className="whitespace-nowrap px-5 py-4">{formatDate(invoice.issueDate)}</td><td className="whitespace-nowrap px-5 py-4 text-right">{invoice.totalAmount.toFixed(2)}</td>
           </tr>)}
-          {!invoices.length ? <tr><td colSpan={collection ? 4 : 5} className="px-5 py-12 text-center text-sm text-slate-500">{providerId ? "No invoices are available for this provider." : "Select an insurance provider to see invoices."}</td></tr> : null}</tbody>
+          {!invoices.length ? <tr><td colSpan={collection ? 4 : 5} className="px-5 py-12 text-center text-sm text-slate-500">{loadingInvoices ? "Loading invoices..." : providerId ? "No invoices are available for this provider." : "Select an insurance provider to see invoices."}</td></tr> : null}</tbody>
         </table>
       </div>
+      <ClientServerPagination
+        page={collection ? collectionPage.page : invoicePage.page}
+        pageSize={collection ? collectionPage.pageSize : invoicePage.pageSize}
+        totalCount={collection ? collectionPage.totalCount : invoicePage.totalCount}
+        pending={loadingInvoices}
+        onPageChange={(page) => collection ? void loadCollectionInvoices(page) : void loadAvailableInvoices(page)}
+      />
     </section>
     <div className="flex flex-wrap items-center justify-between gap-3">
       {collection && !collection.collected ? <button type="button" onClick={() => void remove()} disabled={pending} className="inline-flex items-center gap-2 rounded-lg border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="h-4 w-4" />Delete Collection</button> : <span />}

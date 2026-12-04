@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { RotateCcw, SquarePlus } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Download, RotateCcw, SquarePlus } from "lucide-react";
 import { createColumnHelper, createSortedRowModel, rowSortingFeature, sortFn_datetime, tableFeatures, useTable } from "@tanstack/react-table";
 import type { SortingState } from "@tanstack/react-table";
 
@@ -11,9 +12,15 @@ import { formatDate, toDateInputValue } from "@/app/_lib/date-format";
 import { formatPaymentMode } from "@/app/_lib/payment-modes";
 import { toggleSingleSort } from "@/app/_lib/table-sorting";
 import { SortIcon } from "@/app/_components/sort-icon";
-import type { listInvoiceSettlements } from "@/db/actions/invoiceSettlements";
+import { downloadCsvFile } from "@/app/_lib/csv-export";
+import { buildGridListHref } from "@/app/_lib/grid-list-query";
+import { ServerGridPagination } from "@/app/_components/server-grid-pagination";
+import { notifyError } from "@/app/_lib/notifications";
+import { listInvoiceSettlements } from "@/db/actions/invoiceSettlements";
+import type { listInvoiceSettlementsPage } from "@/db/actions/invoiceSettlements";
 
-type SettlementRow = Awaited<ReturnType<typeof listInvoiceSettlements>>[number];
+type SettlementList = Awaited<ReturnType<typeof listInvoiceSettlementsPage>>;
+type SettlementRow = SettlementList["rows"][number];
 
 const features = tableFeatures({
   rowSortingFeature,
@@ -39,43 +46,69 @@ const columns = columnHelper.columns([
 
 const filterClass = "h-9 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-800 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-100";
 
-export function InvoiceSettlementsTable({ rows, providers }: { rows: SettlementRow[]; providers: string[] }) {
-  const [reference, setReference] = useState("");
-  const [serviceProvider, setServiceProvider] = useState("");
-  const [receptionFrom, setReceptionFrom] = useState("");
-  const [receptionTo, setReceptionTo] = useState("");
-  const [settled, setSettled] = useState("");
-  const [sorting, setSorting] = useState<SortingState>([{ id: "receptionDate", desc: true }]);
+export function InvoiceSettlementsTable({ rows, providers, totalCount, page, pageSize, filters: initialFilters, sort, sortDesc }: SettlementList & { providers: string[] }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [filters, setFilters] = useState(initialFilters);
+  const [sorting, setSorting] = useState<SortingState>([{ id: sort, desc: sortDesc }]);
+  useEffect(() => {
+    if (JSON.stringify(filters) === JSON.stringify(initialFilters)) return;
+    const timeout = window.setTimeout(() => {
+      router.replace(buildGridListHref(pathname, filters, 1, sorting[0]?.id ?? sort, sorting[0]?.desc ?? sortDesc), { scroll: false });
+    }, 300);
+    return () => window.clearTimeout(timeout);
+  }, [filters, initialFilters, pathname, router, sort, sortDesc, sorting]);
+  const table = useTable({ features, columns, data: rows, state: { sorting }, manualSorting: true });
 
-  const filteredRows = useMemo(() => rows.filter((row) => {
-    const receptionDate = row.receptionDate ? toDateInputValue(row.receptionDate) : "";
-    return formatBillingReference("settlement", row.reference).toLowerCase().includes(reference.trim().toLowerCase()) &&
-      (!serviceProvider || row.serviceProvider === serviceProvider) &&
-      (!receptionFrom || Boolean(receptionDate && receptionDate >= receptionFrom)) &&
-      (!receptionTo || Boolean(receptionDate && receptionDate <= receptionTo)) &&
-      (settled === "" || String(row.settled) === settled);
-  }), [rows, reference, serviceProvider, receptionFrom, receptionTo, settled]);
-  const table = useTable({ features, columns, data: filteredRows, state: { sorting } });
-
+  const exportRows = async () => {
+    try {
+      const allRows = await listInvoiceSettlements();
+      const matchingRows = allRows.filter((row) => {
+        const receptionDate = row.receptionDate ? toDateInputValue(row.receptionDate) : "";
+        return formatBillingReference("settlement", row.reference).toLowerCase().includes(filters.reference.trim().toLowerCase()) &&
+          (!filters.serviceProvider || row.serviceProvider === filters.serviceProvider) &&
+          (!filters.receptionFrom || Boolean(receptionDate && receptionDate >= filters.receptionFrom)) &&
+          (!filters.receptionTo || Boolean(receptionDate && receptionDate <= filters.receptionTo)) &&
+          (filters.settled === "" || String(row.settled) === filters.settled);
+      });
+      downloadCsvFile("service-settlements.csv", ["Reference", "Service Provider", "Reception Date", "Total Amount", "Payment Mode", "Payment Reference", "Bank", "Settled", "Settlement Date"],
+        matchingRows.map((row) => [
+          formatBillingReference("settlement", row.reference),
+          row.serviceProvider,
+          row.receptionDate ? formatDate(row.receptionDate) : "",
+          Number(row.totalAmount).toFixed(2),
+          formatPaymentMode(row.paymentMode),
+          row.paymentReference,
+          row.bank,
+          row.settled ? "Yes" : "No",
+          row.settlementDate ? formatDate(row.settlementDate) : "",
+        ]));
+    } catch (error) {
+      notifyError(error, "Settlements could not be exported.");
+    }
+  };
   const resetTable = () => {
-    setReference("");
-    setServiceProvider("");
-    setReceptionFrom("");
-    setReceptionTo("");
-    setSettled("");
+    const emptyFilters = { reference: "", serviceProvider: "", receptionFrom: "", receptionTo: "", settled: "" };
+    setFilters(emptyFilters);
     setSorting([{ id: "receptionDate", desc: true }]);
+    router.replace(buildGridListHref(pathname, emptyFilters, 1, "receptionDate", true), { scroll: false });
+  };
+  const updateSort = (columnId: string) => {
+    const [next] = toggleSingleSort(sorting, columnId, { id: "receptionDate", desc: true });
+    setSorting([next]);
+    router.replace(buildGridListHref(pathname, filters, 1, next.id, next.desc), { scroll: false });
   };
   return <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-    <div className="grid gap-3 px-5 py-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-      <label className="block"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Reference</span><input value={reference} onChange={(event) => setReference(event.target.value)} className={filterClass} placeholder="Any" /></label>
-      <label className="block"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Service Provider</span><select value={serviceProvider} onChange={(event) => setServiceProvider(event.target.value)} className={filterClass}><option value="">All providers</option>{providers.map((provider) => <option key={provider} value={provider}>{provider}</option>)}</select></label>
-      <div><span className="mb-1 block text-[11px] font-semibold text-slate-500">Reception Date</span><div className="grid grid-cols-2 gap-2"><input type="date" value={receptionFrom} onChange={(event) => setReceptionFrom(event.target.value)} className={filterClass} /><input type="date" value={receptionTo} onChange={(event) => setReceptionTo(event.target.value)} className={filterClass} /></div></div>
-      <label className="block"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Settled</span><select value={settled} onChange={(event) => setSettled(event.target.value)} className={filterClass}><option value="">All</option><option value="true">Yes</option><option value="false">No</option></select></label>
-      <div className="flex items-end justify-end gap-2"><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5" />Reset Table</button><Link href="/billing/settlements/new" className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"><SquarePlus className="h-3.5 w-3.5" />New Settlement</Link></div>
+    <div className="flex flex-wrap items-end gap-3 px-5 py-5">
+      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Reference</span><input value={filters.reference} onChange={(event) => setFilters((current) => ({ ...current, reference: event.target.value }))} className={filterClass} placeholder="Any" /></label>
+      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Service Provider</span><select value={filters.serviceProvider} onChange={(event) => setFilters((current) => ({ ...current, serviceProvider: event.target.value }))} className={filterClass}><option value="">All providers</option>{providers.map((provider) => <option key={provider} value={provider}>{provider}</option>)}</select></label>
+      <div className="w-full max-w-72"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Reception Date</span><div className="grid grid-cols-2 gap-2"><input type="date" value={filters.receptionFrom} onChange={(event) => setFilters((current) => ({ ...current, receptionFrom: event.target.value }))} className={filterClass} /><input type="date" value={filters.receptionTo} onChange={(event) => setFilters((current) => ({ ...current, receptionTo: event.target.value }))} className={filterClass} /></div></div>
+      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Settled</span><select value={filters.settled} onChange={(event) => setFilters((current) => ({ ...current, settled: event.target.value }))} className={filterClass}><option value="">All</option><option value="true">Yes</option><option value="false">No</option></select></label>
+      <div className="ml-auto flex shrink-0 items-end justify-end gap-2"><button type="button" onClick={exportRows} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><Download className="h-3.5 w-3.5" />Download</button><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5" />Reset</button><Link href="/billing/settlements/new" className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"><SquarePlus className="h-3.5 w-3.5" />New Settlement</Link></div>
     </div>
     <div className="overflow-x-auto">
       <table className="w-full min-w-max border-collapse text-left text-sm">
-        <thead className="border-y border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500">{table.getHeaderGroups().map((group) => <tr key={group.id}>{group.headers.map((header) => { const sorted = header.column.getIsSorted(); return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => setSorting(toggleSingleSort(sorting, header.column.id, { id: "receptionDate", desc: true }))} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} /><SortIcon direction={sorted} /></button></th>; })}</tr>)}</thead>
+        <thead className="border-y border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500">{table.getHeaderGroups().map((group) => <tr key={group.id}>{group.headers.map((header) => { const sorted = header.column.getIsSorted(); return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold"><button type="button" onClick={() => updateSort(header.column.id)} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-600"><table.FlexRender header={header} /><SortIcon direction={sorted} /></button></th>; })}</tr>)}</thead>
         <tbody className="divide-y divide-slate-100">{table.getRowModel().rows.length ? table.getRowModel().rows.map((row) => <tr key={row.id} className="transition-colors hover:bg-teal-50/40">{row.getAllCells().map((cell) => {
           if (cell.column.id === "reference") return <td key={cell.id} className="whitespace-nowrap px-5 py-4"><Link href={`/billing/settlements/${row.original.id}`} className="font-semibold text-teal-800 hover:underline">{formatBillingReference("settlement", row.original.reference)}</Link></td>;
           if (cell.column.id === "receptionDate" || cell.column.id === "settlementDate") return <td key={cell.id} className="whitespace-nowrap px-5 py-4">{cell.getValue() ? formatDate(cell.getValue() as Date) : "—"}</td>;
@@ -92,6 +125,7 @@ export function InvoiceSettlementsTable({ rows, providers }: { rows: SettlementR
         })}</tr>) : <tr><td colSpan={columns.length} className="px-5 py-16 text-center text-sm text-slate-500">No settlements match these filters.</td></tr>}</tbody>
       </table>
     </div>
+    <ServerGridPagination pathname={pathname} page={page} pageSize={pageSize} totalCount={totalCount} filters={filters} sort={sorting[0]?.id ?? sort} sortDesc={sorting[0]?.desc ?? sortDesc} />
   </div>;
 }
 

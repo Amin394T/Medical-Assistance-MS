@@ -1,6 +1,6 @@
 "use server";
 
-import { asc, eq } from "drizzle-orm";
+import { asc, count, desc, eq } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 
 import { db } from "../index";
@@ -12,6 +12,9 @@ import {
   medicalServiceUpdateSchema,
   positiveIdSchema,
 } from "./validation";
+import { getGridPage } from "./gridList";
+import type { GridListOptions } from "./gridListTypes";
+import { gridListOptionsSchema } from "./validation";
 
 type MedicalServiceUpdate = Pick<MedicalService,
   "serviceTypeId" | "serviceProviderId" | "date" | "place" | "observation" | "paymentAmount" | "billingAmount" | "taxRate"
@@ -44,6 +47,57 @@ export async function listRecordMedicalServices(recordId: number) {
     .where(eq(medicalServices.medicalRecordId, recordId))
     .orderBy(asc(medicalServices.date));
   return rows;
+}
+
+const RECORD_SERVICE_SORT_KEYS = [
+  "serviceType", "serviceProvider", "date", "place", "invoiceReference", "settlementSettled", "observation",
+] as const;
+
+export async function listRecordMedicalServicesPage(recordId: number, options: GridListOptions = {}) {
+  recordId = positiveIdSchema.parse(recordId);
+  options = gridListOptionsSchema.parse(options);
+  const [countRow] = await db.select({ total: count() }).from(medicalServices)
+    .where(eq(medicalServices.medicalRecordId, recordId));
+  const totalCount = countRow?.total ?? 0;
+  const { page, pageSize, offset } = getGridPage(totalCount, options);
+  const sort = isRecordServiceSortKey(options.sort) ? options.sort : "date";
+  const sortColumn = sort === "serviceType" ? serviceTypes.label
+    : sort === "serviceProvider" ? serviceProviders.label
+      : sort === "place" ? medicalServices.place
+        : sort === "invoiceReference" ? billingInvoices.reference
+          : sort === "settlementSettled" ? invoiceSettlements.settled
+            : sort === "observation" ? medicalServices.observation : medicalServices.date;
+  const direction = options.sortDesc === true ? desc : asc;
+  const rows = await db.select({
+    id: medicalServices.id,
+    medicalRecordId: medicalServices.medicalRecordId,
+    serviceProviderId: medicalServices.serviceProviderId,
+    serviceTypeId: medicalServices.serviceTypeId,
+    date: medicalServices.date,
+    place: medicalServices.place,
+    observation: medicalServices.observation,
+    paymentAmount: medicalServices.paymentAmount,
+    billingAmount: medicalServices.billingAmount,
+    taxRate: medicalServices.taxRate,
+    invoiceId: medicalServices.invoiceId,
+    invoiceReference: billingInvoices.reference,
+    settlementId: medicalServices.settlementId,
+    settlementSettled: invoiceSettlements.settled,
+    serviceProvider: serviceProviders.label,
+    serviceType: serviceTypes.label,
+  }).from(medicalServices)
+    .innerJoin(serviceProviders, eq(medicalServices.serviceProviderId, serviceProviders.id))
+    .innerJoin(serviceTypes, eq(medicalServices.serviceTypeId, serviceTypes.id))
+    .leftJoin(billingInvoices, eq(medicalServices.invoiceId, billingInvoices.id))
+    .leftJoin(invoiceSettlements, eq(medicalServices.settlementId, invoiceSettlements.id))
+    .where(eq(medicalServices.medicalRecordId, recordId))
+    .orderBy(direction(sortColumn), asc(medicalServices.id))
+    .limit(pageSize).offset(offset);
+  return { rows, totalCount, page, pageSize, sort, sortDesc: options.sortDesc === true };
+}
+
+function isRecordServiceSortKey(value: unknown): value is typeof RECORD_SERVICE_SORT_KEYS[number] {
+  return RECORD_SERVICE_SORT_KEYS.some((key) => key === value);
 }
 
 export async function createRecordMedicalService(recordId: number, values: Record<string, unknown>) {
