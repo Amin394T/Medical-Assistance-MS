@@ -4,17 +4,17 @@ import { and, asc, count, desc, eq, gte, isNotNull, lte, sql } from "drizzle-orm
 import { alias } from "drizzle-orm/sqlite-core";
 
 import { db } from "../index";
-import { getGridPage } from "./gridList";
+import { getGridPage } from "../library/gridList";
 import { insurancePolicies, insuranceCoverages, insuranceProviders, medicalRecords } from "../schemas";
 import type { NewMedicalRecord, SetMedicalRecord } from "../schemas";
-import type { MedicalRecordListOptions, MedicalRecordSortKey } from "./medicalRecordListTypes";
-import { normalizeEmployeeName } from "./policyEmployeeNames";
+import type { MedicalRecordListOptions, MedicalRecordSortKey } from "../library/medicalRecordListTypes";
+import { normalizeEmployeeName } from "../library/policyEmployeeNames";
 import {
   medicalRecordCreateSchema,
   medicalRecordListOptionsSchema,
   medicalRecordUpdateSchema,
   positiveIdSchema,
-} from "./validation";
+} from "../library/validation";
 
 export async function listMedicalRecords(options: MedicalRecordListOptions = {}) {
   options = medicalRecordListOptionsSchema.parse(options);

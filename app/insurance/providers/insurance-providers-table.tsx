@@ -14,12 +14,12 @@ import {
   updateInsuranceProviderCommissions,
 } from "@/db/actions/insuranceProviders";
 import type { listInsuranceProvidersPage } from "@/db/actions/insuranceProviders";
-import { notify, notifyError } from "@/app/_lib/notifications";
-import { omitKey } from "@/app/_lib/object-utils";
-import { toggleSingleSort } from "@/app/_lib/table-sorting";
+import { notify, notifyError } from "@/app/_library/notifications";
+import { omitKey } from "@/app/_library/object-utils";
+import { toggleSingleSort } from "@/app/_library/table-sorting";
 import { SortIcon } from "@/app/_components/sort-icon";
 import { ServerGridPagination } from "@/app/_components/server-grid-pagination";
-import { buildGridListHref } from "@/app/_lib/grid-list-query";
+import { buildGridListHref } from "@/app/_library/grid-list-query";
 
 type ProviderList = Awaited<ReturnType<typeof listInsuranceProvidersPage>>;
 type ProviderRow = ProviderList["rows"][number];

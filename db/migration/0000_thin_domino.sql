@@ -1,15 +1,3 @@
-CREATE TABLE `billing_invoices` (
-	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
-	`medical_record_id` integer NOT NULL,
-	`reference` integer NOT NULL,
-	`issue_date` integer NOT NULL,
-	`total_amount` real NOT NULL,
-	`collection_id` integer,
-	FOREIGN KEY (`medical_record_id`) REFERENCES `medical_records`(`id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`collection_id`) REFERENCES `invoice_collections`(`id`) ON UPDATE no action ON DELETE no action
-);
---> statement-breakpoint
-CREATE UNIQUE INDEX `billing_invoices_reference_unique` ON `billing_invoices` (`reference`);--> statement-breakpoint
 CREATE TABLE `insurance_providers` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`label` text NOT NULL,
@@ -81,6 +69,18 @@ CREATE TABLE `invoice_settlements` (
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `invoice_settlements_reference_unique` ON `invoice_settlements` (`reference`);--> statement-breakpoint
+CREATE TABLE `invoices` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`medical_record_id` integer NOT NULL,
+	`reference` integer NOT NULL,
+	`issue_date` integer NOT NULL,
+	`total_amount` real NOT NULL,
+	`collection_id` integer,
+	FOREIGN KEY (`medical_record_id`) REFERENCES `medical_records`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`collection_id`) REFERENCES `invoice_collections`(`id`) ON UPDATE no action ON DELETE no action
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `invoices_reference_unique` ON `invoices` (`reference`);--> statement-breakpoint
 CREATE TABLE `service_providers` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`label` text NOT NULL,
@@ -129,7 +129,7 @@ CREATE TABLE `medical_records` (
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `medical_records_reference_unique` ON `medical_records` (`reference`);--> statement-breakpoint
-CREATE TABLE `medical_services` (
+CREATE TABLE `services` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`medical_record_id` integer NOT NULL,
 	`service_provider_id` integer NOT NULL,
@@ -145,7 +145,7 @@ CREATE TABLE `medical_services` (
 	FOREIGN KEY (`medical_record_id`) REFERENCES `medical_records`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`service_provider_id`) REFERENCES `service_providers`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`service_type_id`) REFERENCES `service_types`(`id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`invoice_id`) REFERENCES `billing_invoices`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`invoice_id`) REFERENCES `invoices`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`settlement_id`) REFERENCES `invoice_settlements`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint

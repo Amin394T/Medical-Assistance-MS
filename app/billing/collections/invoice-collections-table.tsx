@@ -7,15 +7,15 @@ import { Download, RotateCcw, SquarePlus } from "lucide-react";
 import { createColumnHelper, createSortedRowModel, rowSortingFeature, sortFn_datetime, tableFeatures, useTable } from "@tanstack/react-table";
 import type { SortingState } from "@tanstack/react-table";
 
-import { formatBillingReference } from "@/app/_lib/billing-reference";
-import { formatDate, toDateInputValue } from "@/app/_lib/date-format";
-import { formatPaymentMode } from "@/app/_lib/payment-modes";
-import { toggleSingleSort } from "@/app/_lib/table-sorting";
+import { formatBillingReference } from "@/app/_library/billing-reference";
+import { formatDate, toDateInputValue } from "@/app/_library/date-format";
+import { formatPaymentMode } from "@/app/_library/payment-modes";
+import { toggleSingleSort } from "@/app/_library/table-sorting";
 import { SortIcon } from "@/app/_components/sort-icon";
-import { downloadCsvFile } from "@/app/_lib/csv-export";
-import { buildGridListHref } from "@/app/_lib/grid-list-query";
+import { downloadCsvFile } from "@/app/_library/csv-export";
+import { buildGridListHref } from "@/app/_library/grid-list-query";
 import { ServerGridPagination } from "@/app/_components/server-grid-pagination";
-import { notifyError } from "@/app/_lib/notifications";
+import { notifyError } from "@/app/_library/notifications";
 import { listInvoiceCollections } from "@/db/actions/invoiceCollections";
 import type { listInvoiceCollectionsPage } from "@/db/actions/invoiceCollections";
 

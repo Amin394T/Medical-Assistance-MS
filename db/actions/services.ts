@@ -5,47 +5,47 @@ import { sql } from "drizzle-orm";
 
 import { db } from "../index";
 import { touchMedicalRecord } from "./medicalRecordAudit";
-import { billingInvoices, invoiceSettlements, medicalRecords, medicalServices, serviceProviders, serviceTypes } from "../schemas";
-import type { MedicalService } from "../schemas";
+import { invoices, invoiceSettlements, medicalRecords, services, serviceProviders, serviceTypes } from "../schemas";
+import type { Service } from "../schemas";
 import {
-  medicalServiceInputSchema,
-  medicalServiceUpdateSchema,
+  serviceInputSchema,
+  serviceUpdateSchema,
   positiveIdSchema,
-} from "./validation";
-import { getGridPage } from "./gridList";
-import type { GridListOptions } from "./gridListTypes";
-import { gridListOptionsSchema } from "./validation";
+} from "../library/validation";
+import { getGridPage } from "../library/gridList";
+import type { GridListOptions } from "../library/gridListTypes";
+import { gridListOptionsSchema } from "../library/validation";
 
-type MedicalServiceUpdate = Pick<MedicalService,
+type ServiceUpdate = Pick<Service,
   "serviceTypeId" | "serviceProviderId" | "date" | "place" | "observation" | "paymentAmount" | "billingAmount" | "taxRate"
 >;
 
-export async function listRecordMedicalServices(recordId: number) {
+export async function listRecordServices(recordId: number) {
   recordId = positiveIdSchema.parse(recordId);
   const rows = await db.select({
-    id: medicalServices.id,
-    medicalRecordId: medicalServices.medicalRecordId,
-    serviceProviderId: medicalServices.serviceProviderId,
-    serviceTypeId: medicalServices.serviceTypeId,
-    date: medicalServices.date,
-    place: medicalServices.place,
-    observation: medicalServices.observation,
-    paymentAmount: medicalServices.paymentAmount,
-    billingAmount: medicalServices.billingAmount,
-    taxRate: medicalServices.taxRate,
-    invoiceId: medicalServices.invoiceId,
-    invoiceReference: sql<number | null>`billing_invoices.reference`,
-    settlementId: medicalServices.settlementId,
+    id: services.id,
+    medicalRecordId: services.medicalRecordId,
+    serviceProviderId: services.serviceProviderId,
+    serviceTypeId: services.serviceTypeId,
+    date: services.date,
+    place: services.place,
+    observation: services.observation,
+    paymentAmount: services.paymentAmount,
+    billingAmount: services.billingAmount,
+    taxRate: services.taxRate,
+    invoiceId: services.invoiceId,
+    invoiceReference: sql<number | null>`invoices.reference`,
+    settlementId: services.settlementId,
     settlementSettled: invoiceSettlements.settled,
     serviceProvider: serviceProviders.label,
     serviceType: serviceTypes.label,
-  }).from(medicalServices)
-    .innerJoin(serviceProviders, eq(medicalServices.serviceProviderId, serviceProviders.id))
-    .innerJoin(serviceTypes, eq(medicalServices.serviceTypeId, serviceTypes.id))
-    .leftJoin(billingInvoices, eq(medicalServices.invoiceId, billingInvoices.id))
-    .leftJoin(invoiceSettlements, eq(medicalServices.settlementId, invoiceSettlements.id))
-    .where(eq(medicalServices.medicalRecordId, recordId))
-    .orderBy(asc(medicalServices.date));
+  }).from(services)
+    .innerJoin(serviceProviders, eq(services.serviceProviderId, serviceProviders.id))
+    .innerJoin(serviceTypes, eq(services.serviceTypeId, serviceTypes.id))
+    .leftJoin(invoices, eq(services.invoiceId, invoices.id))
+    .leftJoin(invoiceSettlements, eq(services.settlementId, invoiceSettlements.id))
+    .where(eq(services.medicalRecordId, recordId))
+    .orderBy(asc(services.date));
   return rows;
 }
 
@@ -53,45 +53,45 @@ const RECORD_SERVICE_SORT_KEYS = [
   "serviceType", "serviceProvider", "date", "place", "invoiceReference", "settlementSettled", "observation",
 ] as const;
 
-export async function listRecordMedicalServicesPage(recordId: number, options: GridListOptions = {}) {
+export async function listRecordServicesPage(recordId: number, options: GridListOptions = {}) {
   recordId = positiveIdSchema.parse(recordId);
   options = gridListOptionsSchema.parse(options);
-  const [countRow] = await db.select({ total: count() }).from(medicalServices)
-    .where(eq(medicalServices.medicalRecordId, recordId));
+  const [countRow] = await db.select({ total: count() }).from(services)
+    .where(eq(services.medicalRecordId, recordId));
   const totalCount = countRow?.total ?? 0;
   const { page, pageSize, offset } = getGridPage(totalCount, options);
   const sort = isRecordServiceSortKey(options.sort) ? options.sort : "date";
   const sortColumn = sort === "serviceType" ? serviceTypes.label
     : sort === "serviceProvider" ? serviceProviders.label
-      : sort === "place" ? medicalServices.place
-        : sort === "invoiceReference" ? billingInvoices.reference
+      : sort === "place" ? services.place
+        : sort === "invoiceReference" ? invoices.reference
           : sort === "settlementSettled" ? invoiceSettlements.settled
-            : sort === "observation" ? medicalServices.observation : medicalServices.date;
+            : sort === "observation" ? services.observation : services.date;
   const direction = options.sortDesc === true ? desc : asc;
   const rows = await db.select({
-    id: medicalServices.id,
-    medicalRecordId: medicalServices.medicalRecordId,
-    serviceProviderId: medicalServices.serviceProviderId,
-    serviceTypeId: medicalServices.serviceTypeId,
-    date: medicalServices.date,
-    place: medicalServices.place,
-    observation: medicalServices.observation,
-    paymentAmount: medicalServices.paymentAmount,
-    billingAmount: medicalServices.billingAmount,
-    taxRate: medicalServices.taxRate,
-    invoiceId: medicalServices.invoiceId,
-    invoiceReference: billingInvoices.reference,
-    settlementId: medicalServices.settlementId,
+    id: services.id,
+    medicalRecordId: services.medicalRecordId,
+    serviceProviderId: services.serviceProviderId,
+    serviceTypeId: services.serviceTypeId,
+    date: services.date,
+    place: services.place,
+    observation: services.observation,
+    paymentAmount: services.paymentAmount,
+    billingAmount: services.billingAmount,
+    taxRate: services.taxRate,
+    invoiceId: services.invoiceId,
+    invoiceReference: invoices.reference,
+    settlementId: services.settlementId,
     settlementSettled: invoiceSettlements.settled,
     serviceProvider: serviceProviders.label,
     serviceType: serviceTypes.label,
-  }).from(medicalServices)
-    .innerJoin(serviceProviders, eq(medicalServices.serviceProviderId, serviceProviders.id))
-    .innerJoin(serviceTypes, eq(medicalServices.serviceTypeId, serviceTypes.id))
-    .leftJoin(billingInvoices, eq(medicalServices.invoiceId, billingInvoices.id))
-    .leftJoin(invoiceSettlements, eq(medicalServices.settlementId, invoiceSettlements.id))
-    .where(eq(medicalServices.medicalRecordId, recordId))
-    .orderBy(direction(sortColumn), asc(medicalServices.id))
+  }).from(services)
+    .innerJoin(serviceProviders, eq(services.serviceProviderId, serviceProviders.id))
+    .innerJoin(serviceTypes, eq(services.serviceTypeId, serviceTypes.id))
+    .leftJoin(invoices, eq(services.invoiceId, invoices.id))
+    .leftJoin(invoiceSettlements, eq(services.settlementId, invoiceSettlements.id))
+    .where(eq(services.medicalRecordId, recordId))
+    .orderBy(direction(sortColumn), asc(services.id))
     .limit(pageSize).offset(offset);
   return { rows, totalCount, page, pageSize, sort, sortDesc: options.sortDesc === true };
 }
@@ -100,9 +100,9 @@ function isRecordServiceSortKey(value: unknown): value is typeof RECORD_SERVICE_
   return RECORD_SERVICE_SORT_KEYS.some((key) => key === value);
 }
 
-export async function createRecordMedicalService(recordId: number, values: Record<string, unknown>) {
+export async function createRecordService(recordId: number, values: Record<string, unknown>) {
   recordId = positiveIdSchema.parse(recordId);
-  const input = medicalServiceInputSchema.parse(values);
+  const input = serviceInputSchema.parse(values);
   const serviceTypeId = input.serviceTypeId;
   const serviceProviderId = input.serviceProviderId;
   const [type] = await db.select().from(serviceTypes).where(eq(serviceTypes.id, serviceTypeId));
@@ -110,7 +110,7 @@ export async function createRecordMedicalService(recordId: number, values: Recor
   await validateProvider(serviceProviderId, type.targetProfile);
   const [record] = await db.select({ id: medicalRecords.id }).from(medicalRecords).where(eq(medicalRecords.id, recordId));
   if (!record) throw new Error("Medical record not found.");
-  const [created] = await db.insert(medicalServices).values({
+  const [created] = await db.insert(services).values({
     medicalRecordId: recordId,
     serviceTypeId,
     serviceProviderId,
@@ -125,15 +125,15 @@ export async function createRecordMedicalService(recordId: number, values: Recor
   return created;
 }
 
-export async function updateMedicalService(id: number, input: MedicalServiceUpdate) {
+export async function updateService(id: number, input: ServiceUpdate) {
   id = positiveIdSchema.parse(id);
-  const values = medicalServiceUpdateSchema.parse(input);
-  const [existing] = await db.select().from(medicalServices).where(eq(medicalServices.id, id));
+  const values = serviceUpdateSchema.parse(input);
+  const [existing] = await db.select().from(services).where(eq(services.id, id));
   if (!existing) return null;
   const [type] = await db.select().from(serviceTypes).where(eq(serviceTypes.id, values.serviceTypeId));
   if (!type) throw new Error("Service type not found.");
   await validateProvider(values.serviceProviderId, type.targetProfile);
-  const [updated] = await db.update(medicalServices).set({
+  const [updated] = await db.update(services).set({
     serviceTypeId: values.serviceTypeId,
     serviceProviderId: values.serviceProviderId,
     date: values.date,
@@ -142,18 +142,18 @@ export async function updateMedicalService(id: number, input: MedicalServiceUpda
     paymentAmount: values.paymentAmount,
     billingAmount: values.billingAmount,
     taxRate: values.taxRate,
-  }).where(eq(medicalServices.id, id)).returning();
+  }).where(eq(services.id, id)).returning();
   if (updated) await db.transaction((tx) => touchMedicalRecord(tx, existing.medicalRecordId));
   return updated ?? null;
 }
 
-export async function deleteMedicalService(id: number) {
+export async function deleteService(id: number) {
   id = positiveIdSchema.parse(id);
-  const [existing] = await db.select().from(medicalServices).where(eq(medicalServices.id, id));
+  const [existing] = await db.select().from(services).where(eq(services.id, id));
   if (!existing) return null;
   if (existing.invoiceId !== null) throw new Error("Remove the service from its invoice before deleting it.");
   if (existing.settlementId !== null) throw new Error("Remove the service from its settlement before deleting it.");
-  const [deleted] = await db.delete(medicalServices).where(eq(medicalServices.id, id)).returning();
+  const [deleted] = await db.delete(services).where(eq(services.id, id)).returning();
   if (deleted) await db.transaction((tx) => touchMedicalRecord(tx, existing.medicalRecordId));
   return deleted ?? null;
 }

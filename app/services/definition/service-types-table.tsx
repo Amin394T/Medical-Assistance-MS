@@ -5,15 +5,15 @@ import { usePathname, useRouter } from "next/navigation";
 import { RotateCcw, Save, SquarePen, SquarePlus, Trash2, X } from "lucide-react";
 import { createColumnHelper, createSortedRowModel, rowSortingFeature, tableFeatures, useTable } from "@tanstack/react-table";
 import type { SortingState } from "@tanstack/react-table";
-import { omitKey } from "@/app/_lib/object-utils";
-import { toggleSingleSort } from "@/app/_lib/table-sorting";
+import { omitKey } from "@/app/_library/object-utils";
+import { toggleSingleSort } from "@/app/_library/table-sorting";
 import { SortIcon } from "@/app/_components/sort-icon";
 import { ServerGridPagination } from "@/app/_components/server-grid-pagination";
-import { buildGridListHref } from "@/app/_lib/grid-list-query";
+import { buildGridListHref } from "@/app/_library/grid-list-query";
 
 import { createServiceType, deleteServiceType, updateServiceType } from "@/db/actions/serviceTypes";
 import type { listServiceTypesPage } from "@/db/actions/serviceTypes";
-import { notify, notifyError } from "@/app/_lib/notifications";
+import { notify, notifyError } from "@/app/_library/notifications";
 
 type ServiceTypeList = Awaited<ReturnType<typeof listServiceTypesPage>>;
 type ServiceTypeRow = ServiceTypeList["rows"][number];

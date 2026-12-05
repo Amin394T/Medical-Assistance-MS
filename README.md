@@ -290,3 +290,7 @@
     + bank: combo-box ;
     + collected: boolean ;
     + collection date: date ;
+
+
+## MIGRATION PLAN
+- medical record:

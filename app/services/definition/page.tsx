@@ -2,7 +2,7 @@ import { Activity } from "lucide-react";
 import { listProfiles, listServiceTypesPage } from "@/db/actions/serviceTypes";
 import { ServiceTypesTable } from "@/app/services/definition/service-types-table";
 import { PageHeader } from "@/app/_components/page-header";
-import { getGridListFilters, getGridListQuery } from "@/app/_lib/grid-list-query";
+import { getGridListFilters, getGridListQuery } from "@/app/_library/grid-list-query";
 
 export const dynamic = "force-dynamic";
 

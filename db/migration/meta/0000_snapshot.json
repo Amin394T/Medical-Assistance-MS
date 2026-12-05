@@ -1,96 +1,9 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "5fdc75ab-769e-4c5a-9652-2c01a625037b",
+  "id": "7b5a34e9-9040-4fa8-b4e7-ca727f6182af",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
-    "billing_invoices": {
-      "name": "billing_invoices",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "medical_record_id": {
-          "name": "medical_record_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "reference": {
-          "name": "reference",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "issue_date": {
-          "name": "issue_date",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "total_amount": {
-          "name": "total_amount",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "collection_id": {
-          "name": "collection_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "billing_invoices_reference_unique": {
-          "name": "billing_invoices_reference_unique",
-          "columns": [
-            "reference"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "billing_invoices_medical_record_id_medical_records_id_fk": {
-          "name": "billing_invoices_medical_record_id_medical_records_id_fk",
-          "tableFrom": "billing_invoices",
-          "tableTo": "medical_records",
-          "columnsFrom": [
-            "medical_record_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "billing_invoices_collection_id_invoice_collections_id_fk": {
-          "name": "billing_invoices_collection_id_invoice_collections_id_fk",
-          "tableFrom": "billing_invoices",
-          "tableTo": "invoice_collections",
-          "columnsFrom": [
-            "collection_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "insurance_providers": {
       "name": "insurance_providers",
       "columns": {
@@ -567,6 +480,93 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "invoices": {
+      "name": "invoices",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "medical_record_id": {
+          "name": "medical_record_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reference": {
+          "name": "reference",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "issue_date": {
+          "name": "issue_date",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "total_amount": {
+          "name": "total_amount",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "collection_id": {
+          "name": "collection_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "invoices_reference_unique": {
+          "name": "invoices_reference_unique",
+          "columns": [
+            "reference"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "invoices_medical_record_id_medical_records_id_fk": {
+          "name": "invoices_medical_record_id_medical_records_id_fk",
+          "tableFrom": "invoices",
+          "tableTo": "medical_records",
+          "columnsFrom": [
+            "medical_record_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "invoices_collection_id_invoice_collections_id_fk": {
+          "name": "invoices_collection_id_invoice_collections_id_fk",
+          "tableFrom": "invoices",
+          "tableTo": "invoice_collections",
+          "columnsFrom": [
+            "collection_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "service_providers": {
       "name": "service_providers",
       "columns": {
@@ -880,8 +880,8 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "medical_services": {
-      "name": "medical_services",
+    "services": {
+      "name": "services",
       "columns": {
         "id": {
           "name": "id",
@@ -970,9 +970,9 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "medical_services_medical_record_id_medical_records_id_fk": {
-          "name": "medical_services_medical_record_id_medical_records_id_fk",
-          "tableFrom": "medical_services",
+        "services_medical_record_id_medical_records_id_fk": {
+          "name": "services_medical_record_id_medical_records_id_fk",
+          "tableFrom": "services",
           "tableTo": "medical_records",
           "columnsFrom": [
             "medical_record_id"
@@ -983,9 +983,9 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "medical_services_service_provider_id_service_providers_id_fk": {
-          "name": "medical_services_service_provider_id_service_providers_id_fk",
-          "tableFrom": "medical_services",
+        "services_service_provider_id_service_providers_id_fk": {
+          "name": "services_service_provider_id_service_providers_id_fk",
+          "tableFrom": "services",
           "tableTo": "service_providers",
           "columnsFrom": [
             "service_provider_id"
@@ -996,9 +996,9 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "medical_services_service_type_id_service_types_id_fk": {
-          "name": "medical_services_service_type_id_service_types_id_fk",
-          "tableFrom": "medical_services",
+        "services_service_type_id_service_types_id_fk": {
+          "name": "services_service_type_id_service_types_id_fk",
+          "tableFrom": "services",
           "tableTo": "service_types",
           "columnsFrom": [
             "service_type_id"
@@ -1009,10 +1009,10 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "medical_services_invoice_id_billing_invoices_id_fk": {
-          "name": "medical_services_invoice_id_billing_invoices_id_fk",
-          "tableFrom": "medical_services",
-          "tableTo": "billing_invoices",
+        "services_invoice_id_invoices_id_fk": {
+          "name": "services_invoice_id_invoices_id_fk",
+          "tableFrom": "services",
+          "tableTo": "invoices",
           "columnsFrom": [
             "invoice_id"
           ],
@@ -1022,9 +1022,9 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "medical_services_settlement_id_invoice_settlements_id_fk": {
-          "name": "medical_services_settlement_id_invoice_settlements_id_fk",
-          "tableFrom": "medical_services",
+        "services_settlement_id_invoice_settlements_id_fk": {
+          "name": "services_settlement_id_invoice_settlements_id_fk",
+          "tableFrom": "services",
           "tableTo": "invoice_settlements",
           "columnsFrom": [
             "settlement_id"

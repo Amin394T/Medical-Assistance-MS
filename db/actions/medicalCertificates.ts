@@ -6,10 +6,10 @@ import { db } from "../index";
 import { touchMedicalRecord } from "./medicalRecordAudit";
 import { medicalCertificates, serviceProviders } from "../schemas";
 import type { MedicalCertificate, NewMedicalCertificate } from "../schemas";
-import { medicalCertificateInputSchema, positiveIdSchema } from "./validation";
-import { getGridPage } from "./gridList";
-import type { GridListOptions } from "./gridListTypes";
-import { gridListOptionsSchema } from "./validation";
+import { medicalCertificateInputSchema, positiveIdSchema } from "../library/validation";
+import { getGridPage } from "../library/gridList";
+import type { GridListOptions } from "../library/gridListTypes";
+import { gridListOptionsSchema } from "../library/validation";
 
 export async function listRecordMedicalCertificates(recordId: number) {
   recordId = positiveIdSchema.parse(recordId);

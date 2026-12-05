@@ -7,19 +7,19 @@ import { Download, RotateCcw, SquarePlus } from "lucide-react";
 import { createColumnHelper, createSortedRowModel, rowSortingFeature, sortFn_datetime, tableFeatures, useTable } from "@tanstack/react-table";
 import type { SortingState } from "@tanstack/react-table";
 
-import { formatBillingReference } from "@/app/_lib/billing-reference";
-import { formatDate } from "@/app/_lib/date-format";
-import { formatMedicalRecordReference } from "@/app/_lib/medical-record-reference";
-import { toggleSingleSort } from "@/app/_lib/table-sorting";
+import { formatBillingReference } from "@/app/_library/billing-reference";
+import { formatDate } from "@/app/_library/date-format";
+import { formatMedicalRecordReference } from "@/app/_library/medical-record-reference";
+import { toggleSingleSort } from "@/app/_library/table-sorting";
 import { SortIcon } from "@/app/_components/sort-icon";
-import { downloadCsvFile } from "@/app/_lib/csv-export";
-import { buildGridListHref } from "@/app/_lib/grid-list-query";
+import { downloadCsvFile } from "@/app/_library/csv-export";
+import { buildGridListHref } from "@/app/_library/grid-list-query";
 import { ServerGridPagination } from "@/app/_components/server-grid-pagination";
-import { notifyError } from "@/app/_lib/notifications";
-import { listBillingInvoices } from "@/db/actions/billingInvoices";
-import type { listBillingInvoicesPage } from "@/db/actions/billingInvoices";
+import { notifyError } from "@/app/_library/notifications";
+import { listInvoices } from "@/db/actions/invoices";
+import type { listInvoicesPage } from "@/db/actions/invoices";
 
-type InvoiceList = Awaited<ReturnType<typeof listBillingInvoicesPage>>;
+type InvoiceList = Awaited<ReturnType<typeof listInvoicesPage>>;
 type InvoiceRow = InvoiceList["rows"][number];
 
 const features = tableFeatures({
@@ -42,7 +42,7 @@ const columns = columnHelper.columns([
 
 const filterClass = "h-9 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-800 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-100";
 
-export function BillingInvoicesTable({ rows, totalCount, page, pageSize, filters: initialFilters, sort, sortDesc }: InvoiceList) {
+export function InvoicesTable({ rows, totalCount, page, pageSize, filters: initialFilters, sort, sortDesc }: InvoiceList) {
   const pathname = usePathname();
   const router = useRouter();
   const [filters, setFilters] = useState(initialFilters);
@@ -58,7 +58,7 @@ export function BillingInvoicesTable({ rows, totalCount, page, pageSize, filters
 
   const exportRows = async () => {
     try {
-      const allRows = await listBillingInvoices();
+      const allRows = await listInvoices();
       const matchingRows = allRows.filter((row) =>
         formatBillingReference("invoice", row.reference).toLowerCase().includes(filters.reference.trim().toLowerCase()) &&
         formatMedicalRecordReference(row.accidentType, row.medicalRecordReference).toLowerCase().includes(filters.record.trim().toLowerCase()) &&

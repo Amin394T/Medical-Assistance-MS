@@ -6,15 +6,15 @@ import type { SQLWrapper } from "drizzle-orm";
 import { db } from "../index";
 import { insuranceCommissions, insuranceProviders } from "../schemas";
 import type { NewInsuranceProvider, InsuranceProvider } from "../schemas";
-import { getGridPage } from "./gridList";
-import type { GridListOptions } from "./gridListTypes";
+import { getGridPage } from "../library/gridList";
+import type { GridListOptions } from "../library/gridListTypes";
 import {
   insuranceCommissionInputSchema,
   insuranceCommissionValueSchema,
   insuranceProviderInputSchema,
   gridListOptionsSchema,
   positiveIdSchema,
-} from "./validation";
+} from "../library/validation";
 
 export async function listInsuranceProviders() {
   return db.select({

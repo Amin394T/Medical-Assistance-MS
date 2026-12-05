@@ -5,15 +5,15 @@ import { useRouter } from "next/navigation";
 import { Save, SquarePen, SquarePlus, Trash2, X } from "lucide-react";
 
 import { createMedicalCertificate, deleteMedicalCertificate, listRecordMedicalCertificatesPage, updateMedicalCertificate } from "@/db/actions/medicalCertificates";
-import { createRecordMedicalService, deleteMedicalService, listRecordMedicalServicesPage, updateMedicalService } from "@/db/actions/medicalServices";
-import { formatBillingReference } from "@/app/_lib/billing-reference";
-import { formatDate, toDateInputValue } from "@/app/_lib/date-format";
-import { omitKey } from "@/app/_lib/object-utils";
-import { notify, notifyError } from "@/app/_lib/notifications";
+import { createRecordService, deleteService, listRecordServicesPage, updateService } from "@/db/actions/services";
+import { formatBillingReference } from "@/app/_library/billing-reference";
+import { formatDate, toDateInputValue } from "@/app/_library/date-format";
+import { omitKey } from "@/app/_library/object-utils";
+import { notify, notifyError } from "@/app/_library/notifications";
 import { SortIcon } from "@/app/_components/sort-icon";
 import { ClientServerPagination } from "@/app/_components/client-server-pagination";
 
-type ServicePage = Awaited<ReturnType<typeof listRecordMedicalServicesPage>>;
+type ServicePage = Awaited<ReturnType<typeof listRecordServicesPage>>;
 type CertificatePage = Awaited<ReturnType<typeof listRecordMedicalCertificatesPage>>;
 type ServiceRow = ServicePage["rows"][number];
 type CertificateRow = CertificatePage["rows"][number];
@@ -88,7 +88,7 @@ export function MedicalRecordDetailsTables({ recordId, services: initialServices
   const loadServices = async (page: number, sort = serviceSort) => {
     setServicesLoading(true);
     try {
-      setServices(await listRecordMedicalServicesPage(recordId, { page, sort: sort.key, sortDesc: sort.desc }));
+      setServices(await listRecordServicesPage(recordId, { page, sort: sort.key, sortDesc: sort.desc }));
     } catch (error) {
       notifyError(error, "Medical services could not be loaded.");
     } finally {
@@ -121,12 +121,12 @@ export function MedicalRecordDetailsTables({ recordId, services: initialServices
     setSavingService(key);
     try {
       if (row && deletingServiceIds.includes(row.id)) {
-        await deleteMedicalService(row.id);
+        await deleteService(row.id);
         notify("Service deleted.");
       } else {
         const values = serviceValues(draft);
-        if (row) await updateMedicalService(row.id, values);
-        else await createRecordMedicalService(recordId, values);
+        if (row) await updateService(row.id, values);
+        else await createRecordService(recordId, values);
         notify(row ? "Service updated." : "Service created.");
       }
       if (row) {

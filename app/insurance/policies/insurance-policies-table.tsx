@@ -17,12 +17,12 @@ import {
 } from "@tanstack/react-table";
 import type { SortingState } from "@tanstack/react-table";
 
-import { formatDate, formatDateTime } from "@/app/_lib/date-format";
-import { notifyError } from "@/app/_lib/notifications";
-import { toggleSingleSort } from "@/app/_lib/table-sorting";
+import { formatDate, formatDateTime } from "@/app/_library/date-format";
+import { notifyError } from "@/app/_library/notifications";
+import { toggleSingleSort } from "@/app/_library/table-sorting";
 import { SortIcon } from "@/app/_components/sort-icon";
 import { ServerGridPagination } from "@/app/_components/server-grid-pagination";
-import { buildGridListHref } from "@/app/_lib/grid-list-query";
+import { buildGridListHref } from "@/app/_library/grid-list-query";
 import { listInsurancePolicyEmployees } from "@/db/actions/insurancePolicies";
 import type { listInsurancePoliciesPage } from "@/db/actions/insurancePolicies";
 

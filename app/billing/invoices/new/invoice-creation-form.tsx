@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createBillingInvoice, listUninvoicedServicesPage } from "@/db/actions/billingInvoices";
-import { formatDate } from "@/app/_lib/date-format";
-import { formatMedicalRecordReference } from "@/app/_lib/medical-record-reference";
-import { notify, notifyError } from "@/app/_lib/notifications";
+import { createInvoice, listUninvoicedServicesPage } from "@/db/actions/invoices";
+import { formatDate } from "@/app/_library/date-format";
+import { formatMedicalRecordReference } from "@/app/_library/medical-record-reference";
+import { notify, notifyError } from "@/app/_library/notifications";
 import { ClientServerPagination } from "@/app/_components/client-server-pagination";
 
 type RecordOption = { id: number; reference: number; type: "AT" | "MD" | "VP" | "SS" | "MP"; victimFirstName: string | null; victimLastName: string | null };
@@ -66,7 +66,7 @@ export function InvoiceCreationForm({ records }: { records: RecordOption[] }) {
     const selected = Object.values(selectedServices);
     setPending(true);
     try {
-      await createBillingInvoice(selectedRecord.id, selected.map(({ id, paymentAmount, billingAmount, taxRate }) => ({ id, paymentAmount, billingAmount, taxRate })));
+      await createInvoice(selectedRecord.id, selected.map(({ id, paymentAmount, billingAmount, taxRate }) => ({ id, paymentAmount, billingAmount, taxRate })));
       notify("Invoice created.");
       router.push("/billing/invoices");
       router.refresh();

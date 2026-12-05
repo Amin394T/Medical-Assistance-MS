@@ -4,16 +4,16 @@ import { and, asc, count, desc, eq, gte, inArray, isNull, lte, or, sql } from "d
 
 import { db } from "../index";
 import {
-  billingInvoices,
+  invoices,
   insurancePolicies,
   insuranceProviders,
   invoiceCollections,
   medicalRecords,
 } from "../schemas";
-import { invoiceCollectionInputSchema, positiveIdSchema, textInputSchema } from "./validation";
-import { getGridPage } from "./gridList";
-import type { GridListOptions } from "./gridListTypes";
-import { gridListOptionsSchema } from "./validation";
+import { invoiceCollectionInputSchema, positiveIdSchema, textInputSchema } from "../library/validation";
+import { getGridPage } from "../library/gridList";
+import type { GridListOptions } from "../library/gridListTypes";
+import { gridListOptionsSchema } from "../library/validation";
 
 export async function listInvoiceCollections() {
   const rows = await db.select({
@@ -28,10 +28,10 @@ export async function listInvoiceCollections() {
     bank: invoiceCollections.bank,
     collected: invoiceCollections.collected,
     collectionDate: invoiceCollections.collectionDate,
-    invoiceCount: count(billingInvoices.id),
+    invoiceCount: count(invoices.id),
   }).from(invoiceCollections)
     .innerJoin(insuranceProviders, eq(invoiceCollections.insuranceProviderId, insuranceProviders.id))
-    .leftJoin(billingInvoices, eq(billingInvoices.collectionId, invoiceCollections.id))
+    .leftJoin(invoices, eq(invoices.collectionId, invoiceCollections.id))
     .groupBy(invoiceCollections.id)
     .orderBy(desc(invoiceCollections.requestDate), asc(invoiceCollections.id));
   return rows.map((row) => ({ ...row, collected: Boolean(row.collected) }));
@@ -85,10 +85,10 @@ export async function listInvoiceCollectionsPage(options: GridListOptions = {}) 
     bank: invoiceCollections.bank,
     collected: invoiceCollections.collected,
     collectionDate: invoiceCollections.collectionDate,
-    invoiceCount: count(billingInvoices.id),
+    invoiceCount: count(invoices.id),
   }).from(invoiceCollections)
     .innerJoin(insuranceProviders, eq(invoiceCollections.insuranceProviderId, insuranceProviders.id))
-    .leftJoin(billingInvoices, eq(billingInvoices.collectionId, invoiceCollections.id))
+    .leftJoin(invoices, eq(invoices.collectionId, invoiceCollections.id))
     .where(condition)
     .groupBy(invoiceCollections.id)
     .orderBy(options.sortDesc === false ? asc(sortColumn) : desc(sortColumn), asc(invoiceCollections.id))
@@ -124,31 +124,31 @@ export async function getInvoiceCollection(id: number) {
   id = positiveIdSchema.parse(id);
   const [collection] = await db.select().from(invoiceCollections).where(eq(invoiceCollections.id, id));
   if (!collection) return null;
-  const invoiceIds = await db.select({ id: billingInvoices.id }).from(billingInvoices)
-    .where(eq(billingInvoices.collectionId, id))
-    .orderBy(asc(billingInvoices.id));
+  const invoiceIds = await db.select({ id: invoices.id }).from(invoices)
+    .where(eq(invoices.collectionId, id))
+    .orderBy(asc(invoices.id));
   return { ...collection, collected: Boolean(collection.collected), invoiceIds: invoiceIds.map(({ id: invoiceId }) => invoiceId) };
 }
 
 export async function listInvoiceCollectionInvoicesPage(collectionIdValue: number, options: GridListOptions = {}) {
   const collectionId = positiveIdSchema.parse(collectionIdValue);
   options = gridListOptionsSchema.parse(options);
-  const [countRow] = await db.select({ total: count() }).from(billingInvoices)
-    .where(eq(billingInvoices.collectionId, collectionId));
+  const [countRow] = await db.select({ total: count() }).from(invoices)
+    .where(eq(invoices.collectionId, collectionId));
   const totalCount = countRow?.total ?? 0;
   const { page, pageSize, offset } = getGridPage(totalCount, options);
   const rows = await db.select({
-    id: billingInvoices.id,
-    reference: billingInvoices.reference,
-    issueDate: billingInvoices.issueDate,
-    totalAmount: billingInvoices.totalAmount,
-    medicalRecordId: billingInvoices.medicalRecordId,
+    id: invoices.id,
+    reference: invoices.reference,
+    issueDate: invoices.issueDate,
+    totalAmount: invoices.totalAmount,
+    medicalRecordId: invoices.medicalRecordId,
     medicalRecordReference: medicalRecords.reference,
     medicalRecordType: medicalRecords.accidentType,
-  }).from(billingInvoices)
-    .innerJoin(medicalRecords, eq(billingInvoices.medicalRecordId, medicalRecords.id))
-    .where(eq(billingInvoices.collectionId, collectionId))
-    .orderBy(desc(billingInvoices.issueDate), asc(billingInvoices.id))
+  }).from(invoices)
+    .innerJoin(medicalRecords, eq(invoices.medicalRecordId, medicalRecords.id))
+    .where(eq(invoices.collectionId, collectionId))
+    .orderBy(desc(invoices.issueDate), asc(invoices.id))
     .limit(pageSize).offset(offset);
   return { rows, totalCount, page, pageSize };
 }
@@ -156,24 +156,24 @@ export async function listInvoiceCollectionInvoicesPage(collectionIdValue: numbe
 export async function listAvailableCollectionInvoices(collectionId?: number) {
   if (collectionId !== undefined) collectionId = positiveIdSchema.parse(collectionId);
   return db.select({
-    id: billingInvoices.id,
-    medicalRecordId: billingInvoices.medicalRecordId,
+    id: invoices.id,
+    medicalRecordId: invoices.medicalRecordId,
     medicalRecordReference: medicalRecords.reference,
     medicalRecordType: medicalRecords.accidentType,
-    reference: billingInvoices.reference,
-    issueDate: billingInvoices.issueDate,
-    totalAmount: billingInvoices.totalAmount,
+    reference: invoices.reference,
+    issueDate: invoices.issueDate,
+    totalAmount: invoices.totalAmount,
     insuranceProviderId: insurancePolicies.insuranceProviderId,
     insuranceProvider: insuranceProviders.label,
-    collectionId: billingInvoices.collectionId,
-  }).from(billingInvoices)
-    .innerJoin(medicalRecords, eq(billingInvoices.medicalRecordId, medicalRecords.id))
+    collectionId: invoices.collectionId,
+  }).from(invoices)
+    .innerJoin(medicalRecords, eq(invoices.medicalRecordId, medicalRecords.id))
     .innerJoin(insurancePolicies, eq(medicalRecords.policyId, insurancePolicies.id))
     .innerJoin(insuranceProviders, eq(insurancePolicies.insuranceProviderId, insuranceProviders.id))
     .where(collectionId === undefined
-      ? isNull(billingInvoices.collectionId)
-      : and(isNull(billingInvoices.collectionId), eq(billingInvoices.collectionId, collectionId)))
-    .orderBy(desc(billingInvoices.issueDate));
+      ? isNull(invoices.collectionId)
+      : and(isNull(invoices.collectionId), eq(invoices.collectionId, collectionId)))
+    .orderBy(desc(invoices.issueDate));
 }
 
 export async function listAvailableCollectionInvoicesPage(
@@ -185,7 +185,7 @@ export async function listAvailableCollectionInvoicesPage(
   const recordFilter = textInputSchema.parse(recordFilterValue).trim();
   options = gridListOptionsSchema.parse(options);
   const conditions = [
-    isNull(billingInvoices.collectionId),
+    isNull(invoices.collectionId),
     providerId === undefined ? undefined : eq(insurancePolicies.insuranceProviderId, providerId),
     recordFilter ? or(
       sql`instr(lower(${medicalRecords.reference}), lower(${recordFilter})) > 0`,
@@ -194,28 +194,28 @@ export async function listAvailableCollectionInvoicesPage(
     ) : undefined,
   ];
   const condition = and(...conditions);
-  const [countRow] = await db.select({ total: count() }).from(billingInvoices)
-    .innerJoin(medicalRecords, eq(billingInvoices.medicalRecordId, medicalRecords.id))
+  const [countRow] = await db.select({ total: count() }).from(invoices)
+    .innerJoin(medicalRecords, eq(invoices.medicalRecordId, medicalRecords.id))
     .innerJoin(insurancePolicies, eq(medicalRecords.policyId, insurancePolicies.id))
     .where(condition);
   const totalCount = countRow?.total ?? 0;
   const { page, pageSize, offset } = getGridPage(totalCount, options);
   const rows = await db.select({
-    id: billingInvoices.id,
-    medicalRecordId: billingInvoices.medicalRecordId,
+    id: invoices.id,
+    medicalRecordId: invoices.medicalRecordId,
     medicalRecordReference: medicalRecords.reference,
     medicalRecordType: medicalRecords.accidentType,
-    reference: billingInvoices.reference,
-    issueDate: billingInvoices.issueDate,
-    totalAmount: billingInvoices.totalAmount,
+    reference: invoices.reference,
+    issueDate: invoices.issueDate,
+    totalAmount: invoices.totalAmount,
     insuranceProviderId: insurancePolicies.insuranceProviderId,
     insuranceProvider: insuranceProviders.label,
-  }).from(billingInvoices)
-    .innerJoin(medicalRecords, eq(billingInvoices.medicalRecordId, medicalRecords.id))
+  }).from(invoices)
+    .innerJoin(medicalRecords, eq(invoices.medicalRecordId, medicalRecords.id))
     .innerJoin(insurancePolicies, eq(medicalRecords.policyId, insurancePolicies.id))
     .innerJoin(insuranceProviders, eq(insurancePolicies.insuranceProviderId, insuranceProviders.id))
     .where(condition)
-    .orderBy(desc(billingInvoices.issueDate), asc(billingInvoices.id))
+    .orderBy(desc(invoices.issueDate), asc(invoices.id))
     .limit(pageSize).offset(offset);
   return { rows, totalCount, page, pageSize };
 }
@@ -250,7 +250,7 @@ export async function createInvoiceCollection(input: CollectionInput) {
       collectionDate: parsed.collectionDate,
     }).returning().all();
     if (!collection) throw new Error("The invoice collection could not be created.");
-    tx.update(billingInvoices).set({ collectionId: collection.id }).where(inArray(billingInvoices.id, parsed.invoiceIds)).run();
+    tx.update(invoices).set({ collectionId: collection.id }).where(inArray(invoices.id, parsed.invoiceIds)).run();
     return collection;
   });
 }
@@ -264,17 +264,17 @@ export async function updateInvoiceCollection(id: number, input: CollectionInput
     if (existing.collected && (!parsed.collected || existing.insuranceProviderId !== parsed.insuranceProviderId)) {
       throw new Error("A collected invoice collection cannot be reopened or reassigned.");
     }
-    const currentIds = tx.select({ id: billingInvoices.id }).from(billingInvoices).where(eq(billingInvoices.collectionId, id)).all().map(({ id: invoiceId }) => invoiceId);
+    const currentIds = tx.select({ id: invoices.id }).from(invoices).where(eq(invoices.collectionId, id)).all().map(({ id: invoiceId }) => invoiceId);
     if (currentIds.length !== parsed.invoiceIds.length || currentIds.some((invoiceId) => !parsed.invoiceIds.includes(invoiceId))) {
       throw new Error("Invoices cannot be changed after collection creation.");
     }
     if (existing.insuranceProviderId !== parsed.insuranceProviderId) {
       throw new Error("The insurance provider cannot be changed after collection creation.");
     }
-    const invoices = getInvoices(tx, parsed.invoiceIds, parsed.insuranceProviderId, id);
+    const collectionInvoices = getInvoices(tx, parsed.invoiceIds, parsed.insuranceProviderId, id);
     const [updated] = tx.update(invoiceCollections).set({
       insuranceProviderId: parsed.insuranceProviderId,
-      totalAmount: roundCurrency(invoices.reduce((total, invoice) => total + invoice.totalAmount, 0)),
+      totalAmount: roundCurrency(collectionInvoices.reduce((total, invoice) => total + invoice.totalAmount, 0)),
       paymentMode: parsed.paymentMode,
       paymentReference: parsed.paymentReference,
       bank: parsed.bank,
@@ -292,7 +292,7 @@ export async function deleteInvoiceCollection(id: number) {
     const [existing] = tx.select().from(invoiceCollections).where(eq(invoiceCollections.id, id)).all();
     if (!existing) return null;
     if (existing.collected) throw new Error("A collected invoice collection cannot be deleted.");
-    tx.update(billingInvoices).set({ collectionId: null }).where(eq(billingInvoices.collectionId, id)).run();
+    tx.update(invoices).set({ collectionId: null }).where(eq(invoices.collectionId, id)).run();
     const [deleted] = tx.delete(invoiceCollections).where(eq(invoiceCollections.id, id)).returning().all();
     return deleted ?? null;
   });
@@ -301,14 +301,14 @@ export async function deleteInvoiceCollection(id: number) {
 function getInvoices(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], invoiceIds: number[], providerId: number, currentCollectionId?: number) {
   if (!invoiceIds.length || new Set(invoiceIds).size !== invoiceIds.length) throw new Error("Select at least one invoice.");
   const rows = tx.select({
-    id: billingInvoices.id,
-    totalAmount: billingInvoices.totalAmount,
-    collectionId: billingInvoices.collectionId,
+    id: invoices.id,
+    totalAmount: invoices.totalAmount,
+    collectionId: invoices.collectionId,
     providerId: insurancePolicies.insuranceProviderId,
-  }).from(billingInvoices)
-    .innerJoin(medicalRecords, eq(billingInvoices.medicalRecordId, medicalRecords.id))
+  }).from(invoices)
+    .innerJoin(medicalRecords, eq(invoices.medicalRecordId, medicalRecords.id))
     .innerJoin(insurancePolicies, eq(medicalRecords.policyId, insurancePolicies.id))
-    .where(inArray(billingInvoices.id, invoiceIds)).all();
+    .where(inArray(invoices.id, invoiceIds)).all();
   if (rows.length !== invoiceIds.length) throw new Error("One or more selected invoices were not found.");
   if (rows.some((invoice) => invoice.providerId !== providerId)) throw new Error("All invoices must belong to the selected insurance provider.");
   if (rows.some((invoice) => invoice.collectionId !== null && invoice.collectionId !== currentCollectionId)) {

@@ -2,11 +2,11 @@ import { notFound } from "next/navigation";
 import { ReceiptText } from "lucide-react";
 
 import { PageHeader } from "@/app/_components/page-header";
-import { formatDate } from "@/app/_lib/date-format";
-import { formatBillingReference } from "@/app/_lib/billing-reference";
-import { formatMedicalRecordReference } from "@/app/_lib/medical-record-reference";
-import { getBillingInvoice, listBillingInvoiceServicesPage } from "@/db/actions/billingInvoices";
-import { getGridListQuery } from "@/app/_lib/grid-list-query";
+import { formatDate } from "@/app/_library/date-format";
+import { formatBillingReference } from "@/app/_library/billing-reference";
+import { formatMedicalRecordReference } from "@/app/_library/medical-record-reference";
+import { getInvoice, listInvoiceServicesPage } from "@/db/actions/invoices";
+import { getGridListQuery } from "@/app/_library/grid-list-query";
 import { ServerGridPagination } from "@/app/_components/server-grid-pagination";
 
 export const dynamic = "force-dynamic";
@@ -19,11 +19,11 @@ export default async function InvoiceDetailsPage({ params, searchParams }: {
   if (!Number.isInteger(id) || id < 1) notFound();
 
   const [invoice, query] = await Promise.all([
-    getBillingInvoice(id),
+    getInvoice(id),
     getGridListQuery(searchParams, "date", false),
   ]);
   if (!invoice) notFound();
-  const services = await listBillingInvoiceServicesPage(id, query);
+  const services = await listInvoiceServicesPage(id, query);
 
   const collectionStatus = invoice.collected ? "Collected" : invoice.collectionId === null ? "Not Collected" : "Pending";
 

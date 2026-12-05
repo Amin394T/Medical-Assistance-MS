@@ -8,8 +8,8 @@ import { useForm } from "@tanstack/react-form";
 import { useRouter } from "next/navigation";
 
 import { createMedicalRecord } from "@/db/actions/medicalRecords";
-import { notify, notifyError } from "@/app/_lib/notifications";
-import { toDateTimeInputValue } from "@/app/_lib/date-format";
+import { notify, notifyError } from "@/app/_library/notifications";
+import { toDateTimeInputValue } from "@/app/_library/date-format";
 
 type PolicyOption = {
   id: number;

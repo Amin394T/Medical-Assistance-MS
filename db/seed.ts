@@ -1,7 +1,7 @@
 import { inArray } from "drizzle-orm";
 import { db } from "./index";
 import {
-  billingInvoices,
+  invoices,
   insuranceCommissions,
   insuranceCoverages,
   insurancePolicies,
@@ -10,7 +10,7 @@ import {
   invoiceSettlements,
   medicalCertificates,
   medicalRecords,
-  medicalServices,
+  services,
   serviceProviders,
   serviceTypes,
 } from "./schemas";
@@ -50,9 +50,9 @@ function roundAmount(amount: number) {
 }
 
 const counts = db.transaction((tx) => {
-  tx.delete(medicalServices).run();
+  tx.delete(services).run();
   tx.delete(medicalCertificates).run();
-  tx.delete(billingInvoices).run();
+  tx.delete(invoices).run();
   tx.delete(invoiceSettlements).run();
   tx.delete(invoiceCollections).run();
   tx.delete(medicalRecords).run();
@@ -247,7 +247,7 @@ const counts = db.transaction((tx) => {
     "Analyses médicales": "Prélèvements analysés ; résultats transmis au dossier.",
     "Imagerie médicale": "Examen d'imagerie réalisé et compte rendu disponible.",
   };
-  const services = tx.insert(medicalServices).values(
+  const medicalServices = tx.insert(services).values(
     recordSeeds.flatMap((record, recordIndex) => {
       const reference = String(medicalRecordReference(at(record.daysAgo, 8)));
       const recordId = getId(recordIds, reference, "dossier médical");
@@ -282,7 +282,7 @@ const counts = db.transaction((tx) => {
       String(medicalRecordReference(at(record.daysAgo, 8))),
       "dossier médical",
     );
-    const recordServices = services.filter((service) => service.medicalRecordId === medicalRecordId);
+    const recordServices = medicalServices.filter((service) => service.medicalRecordId === medicalRecordId);
     if (!recordServices.length) throw new Error(`Aucun service à facturer pour le dossier ${medicalRecordId}.`);
     const totalAmount = roundAmount(recordServices.reduce(
       (total, service) => total + service.billingAmount * (1 + service.taxRate / 100),
@@ -296,12 +296,12 @@ const counts = db.transaction((tx) => {
       totalAmount,
     };
   });
-  const invoiceRows = tx.insert(billingInvoices).values(invoiceSpecs).returning().all();
+  const invoiceRows = tx.insert(invoices).values(invoiceSpecs).returning().all();
   for (const invoice of invoiceRows) {
-    const recordServices = services.filter((service) => service.medicalRecordId === invoice.medicalRecordId);
-    tx.update(medicalServices)
+    const recordServices = medicalServices.filter((service) => service.medicalRecordId === invoice.medicalRecordId);
+    tx.update(services)
       .set({ invoiceId: invoice.id })
-      .where(inArray(medicalServices.id, recordServices.map(({ id }) => id)))
+      .where(inArray(services.id, recordServices.map(({ id }) => id)))
       .run();
   }
 
@@ -350,15 +350,15 @@ const counts = db.transaction((tx) => {
   );
   for (const collection of collectionRows) {
     const spec = getValue(collectionSpecByReference, String(collection.reference), "encaissement");
-    tx.update(billingInvoices)
+    tx.update(invoices)
       .set({ collectionId: collection.id })
-      .where(inArray(billingInvoices.id, spec.invoiceIds))
+      .where(inArray(invoices.id, spec.invoiceIds))
       .run();
   }
 
   const settlementSpecs = serviceProviderSeeds.flatMap((provider, index) => {
     const providerId = getId(serviceProviderIds, provider.label, "prestataire médical");
-    const providerServices = services.filter((service) => service.serviceProviderId === providerId);
+    const providerServices = medicalServices.filter((service) => service.serviceProviderId === providerId);
     if (!providerServices.length) return [];
     const settled = index % 3 !== 0;
     const receptionDate = at(Math.min(index * 2, 14), 10);
@@ -394,9 +394,9 @@ const counts = db.transaction((tx) => {
   );
   for (const settlement of settlementRows) {
     const spec = getValue(settlementSpecByReference, String(settlement.reference), "règlement");
-    tx.update(medicalServices)
+    tx.update(services)
       .set({ settlementId: settlement.id })
-      .where(inArray(medicalServices.id, spec.serviceIds))
+      .where(inArray(services.id, spec.serviceIds))
       .run();
   }
 
@@ -451,8 +451,8 @@ const counts = db.transaction((tx) => {
     serviceTypes: serviceTypeIds.size,
     serviceProviders: serviceProviderIds.size,
     medicalRecords: recordIds.size,
-    medicalServices: services.length,
-    billingInvoices: invoiceRows.length,
+    medicalServices: medicalServices.length,
+    invoices: invoiceRows.length,
     invoiceCollections: collectionRows.length,
     invoiceSettlements: settlementRows.length,
     medicalCertificates: certificateSpecs.length,

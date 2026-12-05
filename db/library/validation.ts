@@ -88,7 +88,7 @@ export const medicalRecordUpdateSchema = medicalRecordCreateSchema
   })
   .strict();
 
-export const medicalServiceInputSchema = z.object({
+export const serviceInputSchema = z.object({
   serviceTypeId: positiveIdSchema,
   serviceProviderId: positiveIdSchema,
   date: dateSchema.optional(),
@@ -99,7 +99,7 @@ export const medicalServiceInputSchema = z.object({
   taxRate: optionalAmountSchema,
 }).strict();
 
-export const medicalServiceUpdateSchema = z.object({
+export const serviceUpdateSchema = z.object({
   serviceTypeId: positiveIdSchema,
   serviceProviderId: positiveIdSchema,
   date: dateSchema,

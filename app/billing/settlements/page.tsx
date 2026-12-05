@@ -4,7 +4,7 @@ import { PageHeader } from "@/app/_components/page-header";
 import { InvoiceSettlementsTable } from "@/app/billing/settlements/invoice-settlements-table";
 import { listInvoiceSettlementsPage } from "@/db/actions/invoiceSettlements";
 import { listServiceProviders } from "@/db/actions/serviceProviders";
-import { getGridListFilters, getGridListQuery } from "@/app/_lib/grid-list-query";
+import { getGridListFilters, getGridListQuery } from "@/app/_library/grid-list-query";
 
 export const dynamic = "force-dynamic";
 

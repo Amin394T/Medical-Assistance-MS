@@ -6,12 +6,12 @@ import { eq, inArray } from "drizzle-orm";
 
 import { db } from "../index";
 import { insurancePolicies, insuranceCoverages, insuranceProviders } from "../schemas";
-import { normalizeEmployeeName } from "./policyEmployeeNames";
+import { normalizeEmployeeName } from "../library/policyEmployeeNames";
 import {
   employeeDeltaRowSchema,
   policyDeltaRowSchema,
   policyDeltaUploadInputSchema,
-} from "./validation";
+} from "../library/validation";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;

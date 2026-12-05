@@ -2,13 +2,13 @@ import { ClipboardPen } from "lucide-react";
 
 import { getMedicalRecord, listJobs } from "@/db/actions/medicalRecords";
 import { listRecordMedicalCertificatesPage } from "@/db/actions/medicalCertificates";
-import { listRecordMedicalServicesPage } from "@/db/actions/medicalServices";
+import { listRecordServicesPage } from "@/db/actions/services";
 import { listServiceProviders } from "@/db/actions/serviceProviders";
 import { listServiceTypes } from "@/db/actions/serviceTypes";
 import { MedicalRecordEditForm } from "./medical-record-edit-form";
 import { MedicalRecordDetailsTables } from "./medical-record-details-tables";
 import { PageHeader } from "@/app/_components/page-header";
-import { formatMedicalRecordReference } from "@/app/_lib/medical-record-reference";
+import { formatMedicalRecordReference } from "@/app/_library/medical-record-reference";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +21,7 @@ export default async function MedicalRecordDetailsPage({ params }: {
 
 	const [record, services, certificates, providers, serviceTypes, jobs] = await Promise.all([
 		getMedicalRecord(recordId),
-		listRecordMedicalServicesPage(recordId),
+		listRecordServicesPage(recordId),
 		listRecordMedicalCertificatesPage(recordId),
 		listServiceProviders(),
 		listServiceTypes(),

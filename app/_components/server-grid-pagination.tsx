@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { buildGridListHref } from "@/app/_lib/grid-list-query";
+import { buildGridListHref } from "@/app/_library/grid-list-query";
 
 export function ServerGridPagination({
   pathname,

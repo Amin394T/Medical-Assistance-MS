@@ -1,6 +1,6 @@
 import { listMedicalRecords } from "@/db/actions/medicalRecords";
-import type { MedicalRecordFilters, MedicalRecordSortKey } from "@/db/actions/medicalRecordListTypes";
-import { getGridListQuery } from "@/app/_lib/grid-list-query";
+import type { MedicalRecordFilters, MedicalRecordSortKey } from "@/db/library/medicalRecordListTypes";
+import { getGridListQuery } from "@/app/_library/grid-list-query";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

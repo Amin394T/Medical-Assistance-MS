@@ -3,7 +3,7 @@ import { HandCoins } from "lucide-react";
 
 import { InvoiceSettlementForm } from "@/app/billing/settlements/invoice-settlement-form";
 import { PageHeader } from "@/app/_components/page-header";
-import { formatBillingReference } from "@/app/_lib/billing-reference";
+import { formatBillingReference } from "@/app/_library/billing-reference";
 import { getInvoiceSettlement, listInvoiceSettlementServicesPage } from "@/db/actions/invoiceSettlements";
 import { listServiceProviders } from "@/db/actions/serviceProviders";
 

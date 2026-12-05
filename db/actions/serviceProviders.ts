@@ -6,9 +6,9 @@ import type { SQLWrapper } from "drizzle-orm";
 import { db } from "../index";
 import { serviceProviders, serviceTypes } from "../schemas";
 import type { NewServiceProvider, ServiceProvider } from "../schemas";
-import { getGridPage } from "./gridList";
-import type { GridListOptions } from "./gridListTypes";
-import { gridListOptionsSchema, positiveIdSchema, serviceProviderInputSchema } from "./validation";
+import { getGridPage } from "../library/gridList";
+import type { GridListOptions } from "../library/gridListTypes";
+import { gridListOptionsSchema, positiveIdSchema, serviceProviderInputSchema } from "../library/validation";
 
 export async function listServiceProviders() {
   return db

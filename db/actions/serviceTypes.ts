@@ -6,14 +6,14 @@ import type { SQLWrapper } from "drizzle-orm";
 import { db } from "../index";
 import { serviceTypes } from "../schemas";
 import type { NewServiceType, ServiceType } from "../schemas";
-import { getGridPage } from "./gridList";
-import type { GridListOptions } from "./gridListTypes";
+import { getGridPage } from "../library/gridList";
+import type { GridListOptions } from "../library/gridListTypes";
 import {
   gridListOptionsSchema,
   positiveIdSchema,
   serviceTypeInputSchema,
   textInputSchema,
-} from "./validation";
+} from "../library/validation";
 
 export async function listServiceTypes() {
   return db

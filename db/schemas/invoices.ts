@@ -3,7 +3,7 @@ import { sqliteTable, integer, real } from "drizzle-orm/sqlite-core";
 import { medicalRecords } from "./medicalRecords";
 import { invoiceCollections } from "./invoiceCollections";
 
-export const billingInvoices = sqliteTable("billing_invoices", {
+export const invoices = sqliteTable("invoices", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   medicalRecordId: integer("medical_record_id").notNull().references(() => medicalRecords.id),
   reference: integer("reference").notNull().unique(),
@@ -12,5 +12,5 @@ export const billingInvoices = sqliteTable("billing_invoices", {
   collectionId: integer("collection_id").references(() => invoiceCollections.id),
 });
 
-export type BillingInvoice = typeof billingInvoices.$inferSelect;
-export type NewBillingInvoice = typeof billingInvoices.$inferInsert;
+export type Invoice = typeof invoices.$inferSelect;
+export type NewInvoice = typeof invoices.$inferInsert;

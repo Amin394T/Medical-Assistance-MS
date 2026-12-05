@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { updateMedicalRecord } from "@/db/actions/medicalRecords";
 import type { getMedicalRecord } from "@/db/actions/medicalRecords";
 import type { SetMedicalRecord } from "@/db/schemas";
-import { formatDateTime, toDateTimeInputValue } from "@/app/_lib/date-format";
-import { notify, notifyError } from "@/app/_lib/notifications";
+import { formatDateTime, toDateTimeInputValue } from "@/app/_library/date-format";
+import { notify, notifyError } from "@/app/_library/notifications";
 
 type MedicalRecordDetails = NonNullable<Awaited<ReturnType<typeof getMedicalRecord>>>;
 

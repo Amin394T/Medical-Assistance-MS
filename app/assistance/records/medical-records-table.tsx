@@ -12,16 +12,16 @@ import {
 } from "@tanstack/react-table";
 import type { SortingState } from "@tanstack/react-table";
 import { ChevronLeft, ChevronRight, Download, RotateCcw } from "lucide-react";
-import { formatDateTime } from "@/app/_lib/date-format";
-import { toggleSingleSort } from "@/app/_lib/table-sorting";
-import { formatMedicalRecordReference } from "@/app/_lib/medical-record-reference";
+import { formatDateTime } from "@/app/_library/date-format";
+import { toggleSingleSort } from "@/app/_library/table-sorting";
+import { formatMedicalRecordReference } from "@/app/_library/medical-record-reference";
 import { SortIcon } from "@/app/_components/sort-icon";
-import { downloadCsvFile } from "@/app/_lib/csv-export";
+import { downloadCsvFile } from "@/app/_library/csv-export";
 import { listAllMedicalRecords } from "@/db/actions/medicalRecords";
-import { notifyError } from "@/app/_lib/notifications";
+import { notifyError } from "@/app/_library/notifications";
 
-import type { loadMedicalRecordList } from "@/app/_lib/medical-record-list";
-import type { MedicalRecordFilters } from "@/db/actions/medicalRecordListTypes";
+import type { loadMedicalRecordList } from "@/app/_library/medical-record-list";
+import type { MedicalRecordFilters } from "@/db/library/medicalRecordListTypes";
 
 type MedicalRecordListPage = Awaited<ReturnType<typeof loadMedicalRecordList>>;
 type MedicalRecordListItem = MedicalRecordListPage["records"][number];

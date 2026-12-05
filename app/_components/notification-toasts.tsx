@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 
-import { notificationEventName } from "@/app/_lib/notifications";
-import type { Notification, NotificationType } from "@/app/_lib/notifications";
+import { notificationEventName } from "@/app/_library/notifications";
+import type { Notification, NotificationType } from "@/app/_library/notifications";
 
 type Toast = { id: number; message: string; type: NotificationType };
 

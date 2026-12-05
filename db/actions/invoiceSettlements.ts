@@ -3,11 +3,11 @@
 import { and, asc, count, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 
 import { db } from "../index";
-import { invoiceSettlements, medicalRecords, medicalServices, serviceProviders, serviceTypes } from "../schemas";
-import { invoiceSettlementInputSchema, positiveIdSchema } from "./validation";
-import { getGridPage } from "./gridList";
-import type { GridListOptions } from "./gridListTypes";
-import { gridListOptionsSchema } from "./validation";
+import { invoiceSettlements, medicalRecords, services, serviceProviders, serviceTypes } from "../schemas";
+import { invoiceSettlementInputSchema, positiveIdSchema } from "../library/validation";
+import { getGridPage } from "../library/gridList";
+import type { GridListOptions } from "../library/gridListTypes";
+import { gridListOptionsSchema } from "../library/validation";
 
 export async function listInvoiceSettlements() {
   const rows = await db.select({
@@ -111,27 +111,27 @@ function endOfDate(date: Date) {
 export async function listSettlementServices(settlementId?: number) {
   if (settlementId !== undefined) settlementId = positiveIdSchema.parse(settlementId);
   const conditions = settlementId === undefined
-    ? isNull(medicalServices.settlementId)
-    : or(isNull(medicalServices.settlementId), eq(medicalServices.settlementId, settlementId));
+    ? isNull(services.settlementId)
+    : or(isNull(services.settlementId), eq(services.settlementId, settlementId));
   return db.select({
-    id: medicalServices.id,
-    medicalRecordId: medicalServices.medicalRecordId,
+    id: services.id,
+    medicalRecordId: services.medicalRecordId,
     recordReference: medicalRecords.reference,
     accidentType: medicalRecords.accidentType,
     serviceType: serviceTypes.label,
-    serviceProviderId: medicalServices.serviceProviderId,
+    serviceProviderId: services.serviceProviderId,
     serviceProvider: serviceProviders.label,
-    date: medicalServices.date,
-    paymentAmount: medicalServices.paymentAmount,
-    billingAmount: medicalServices.billingAmount,
-    taxRate: medicalServices.taxRate,
-    settlementId: medicalServices.settlementId,
-  }).from(medicalServices)
-    .innerJoin(medicalRecords, eq(medicalServices.medicalRecordId, medicalRecords.id))
-    .innerJoin(serviceTypes, eq(medicalServices.serviceTypeId, serviceTypes.id))
-    .innerJoin(serviceProviders, eq(medicalServices.serviceProviderId, serviceProviders.id))
+    date: services.date,
+    paymentAmount: services.paymentAmount,
+    billingAmount: services.billingAmount,
+    taxRate: services.taxRate,
+    settlementId: services.settlementId,
+  }).from(services)
+    .innerJoin(medicalRecords, eq(services.medicalRecordId, medicalRecords.id))
+    .innerJoin(serviceTypes, eq(services.serviceTypeId, serviceTypes.id))
+    .innerJoin(serviceProviders, eq(services.serviceProviderId, serviceProviders.id))
     .where(conditions)
-    .orderBy(asc(medicalServices.date));
+    .orderBy(asc(services.date));
 }
 
 export async function listSettlementServicesPage(
@@ -141,32 +141,32 @@ export async function listSettlementServicesPage(
   const providerId = providerIdValue === undefined ? undefined : positiveIdSchema.parse(providerIdValue);
   options = gridListOptionsSchema.parse(options);
   const conditions = [
-    isNull(medicalServices.settlementId),
-    providerId === undefined ? undefined : eq(medicalServices.serviceProviderId, providerId),
+    isNull(services.settlementId),
+    providerId === undefined ? undefined : eq(services.serviceProviderId, providerId),
   ];
   const condition = and(...conditions);
-  const [countRow] = await db.select({ total: count() }).from(medicalServices).where(condition);
+  const [countRow] = await db.select({ total: count() }).from(services).where(condition);
   const totalCount = countRow?.total ?? 0;
   const { page, pageSize, offset } = getGridPage(totalCount, options);
   const rows = await db.select({
-    id: medicalServices.id,
-    medicalRecordId: medicalServices.medicalRecordId,
+    id: services.id,
+    medicalRecordId: services.medicalRecordId,
     recordReference: medicalRecords.reference,
     accidentType: medicalRecords.accidentType,
     serviceType: serviceTypes.label,
-    serviceProviderId: medicalServices.serviceProviderId,
+    serviceProviderId: services.serviceProviderId,
     serviceProvider: serviceProviders.label,
-    date: medicalServices.date,
-    paymentAmount: medicalServices.paymentAmount,
-    billingAmount: medicalServices.billingAmount,
-    taxRate: medicalServices.taxRate,
-    settlementId: medicalServices.settlementId,
-  }).from(medicalServices)
-    .innerJoin(medicalRecords, eq(medicalServices.medicalRecordId, medicalRecords.id))
-    .innerJoin(serviceTypes, eq(medicalServices.serviceTypeId, serviceTypes.id))
-    .innerJoin(serviceProviders, eq(medicalServices.serviceProviderId, serviceProviders.id))
+    date: services.date,
+    paymentAmount: services.paymentAmount,
+    billingAmount: services.billingAmount,
+    taxRate: services.taxRate,
+    settlementId: services.settlementId,
+  }).from(services)
+    .innerJoin(medicalRecords, eq(services.medicalRecordId, medicalRecords.id))
+    .innerJoin(serviceTypes, eq(services.serviceTypeId, serviceTypes.id))
+    .innerJoin(serviceProviders, eq(services.serviceProviderId, serviceProviders.id))
     .where(condition)
-    .orderBy(asc(medicalServices.date), asc(medicalServices.id))
+    .orderBy(asc(services.date), asc(services.id))
     .limit(pageSize).offset(offset);
   return { rows, totalCount, page, pageSize };
 }
@@ -174,29 +174,29 @@ export async function listSettlementServicesPage(
 export async function listInvoiceSettlementServicesPage(settlementIdValue: number, options: GridListOptions = {}) {
   const settlementId = positiveIdSchema.parse(settlementIdValue);
   options = gridListOptionsSchema.parse(options);
-  const condition = eq(medicalServices.settlementId, settlementId);
-  const [countRow] = await db.select({ total: count() }).from(medicalServices).where(condition);
+  const condition = eq(services.settlementId, settlementId);
+  const [countRow] = await db.select({ total: count() }).from(services).where(condition);
   const totalCount = countRow?.total ?? 0;
   const { page, pageSize, offset } = getGridPage(totalCount, options);
   const rows = await db.select({
-    id: medicalServices.id,
-    medicalRecordId: medicalServices.medicalRecordId,
+    id: services.id,
+    medicalRecordId: services.medicalRecordId,
     recordReference: medicalRecords.reference,
     accidentType: medicalRecords.accidentType,
     serviceType: serviceTypes.label,
-    serviceProviderId: medicalServices.serviceProviderId,
+    serviceProviderId: services.serviceProviderId,
     serviceProvider: serviceProviders.label,
-    date: medicalServices.date,
-    paymentAmount: medicalServices.paymentAmount,
-    billingAmount: medicalServices.billingAmount,
-    taxRate: medicalServices.taxRate,
-    settlementId: medicalServices.settlementId,
-  }).from(medicalServices)
-    .innerJoin(medicalRecords, eq(medicalServices.medicalRecordId, medicalRecords.id))
-    .innerJoin(serviceTypes, eq(medicalServices.serviceTypeId, serviceTypes.id))
-    .innerJoin(serviceProviders, eq(medicalServices.serviceProviderId, serviceProviders.id))
+    date: services.date,
+    paymentAmount: services.paymentAmount,
+    billingAmount: services.billingAmount,
+    taxRate: services.taxRate,
+    settlementId: services.settlementId,
+  }).from(services)
+    .innerJoin(medicalRecords, eq(services.medicalRecordId, medicalRecords.id))
+    .innerJoin(serviceTypes, eq(services.serviceTypeId, serviceTypes.id))
+    .innerJoin(serviceProviders, eq(services.serviceProviderId, serviceProviders.id))
     .where(condition)
-    .orderBy(asc(medicalServices.date), asc(medicalServices.id))
+    .orderBy(asc(services.date), asc(services.id))
     .limit(pageSize).offset(offset);
   return { rows, totalCount, page, pageSize };
 }
@@ -205,9 +205,9 @@ export async function getInvoiceSettlement(id: number) {
   id = positiveIdSchema.parse(id);
   const [settlement] = await db.select().from(invoiceSettlements).where(eq(invoiceSettlements.id, id));
   if (!settlement) return null;
-  const serviceIds = await db.select({ id: medicalServices.id }).from(medicalServices)
-    .where(eq(medicalServices.settlementId, id))
-    .orderBy(asc(medicalServices.id));
+  const serviceIds = await db.select({ id: services.id }).from(services)
+    .where(eq(services.settlementId, id))
+    .orderBy(asc(services.id));
   return { ...settlement, settled: Boolean(settlement.settled), serviceIds: serviceIds.map(({ id: serviceId }) => serviceId) };
 }
 
@@ -226,14 +226,14 @@ type SettlementInput = {
 export async function createInvoiceSettlement(input: SettlementInput) {
   const values = parseInput(input);
   return db.transaction((tx) => {
-    const services = getServices(tx, values.serviceIds, values.serviceProviderId);
+    const medicalServices = getServices(tx, values.serviceIds, values.serviceProviderId);
     const date = new Date();
     const reference = nextReference(tx, date);
     const [settlement] = tx.insert(invoiceSettlements).values({
       reference,
       serviceProviderId: values.serviceProviderId,
       receptionDate: values.receptionDate ?? date,
-      totalAmount: roundCurrency(services.reduce((total, row) => total + row.paymentAmount, 0)),
+      totalAmount: roundCurrency(medicalServices.reduce((total, row) => total + row.paymentAmount, 0)),
       paymentMode: values.paymentMode,
       paymentReference: values.paymentReference,
       bank: values.bank,
@@ -241,7 +241,7 @@ export async function createInvoiceSettlement(input: SettlementInput) {
       settlementDate: values.settlementDate,
     }).returning().all();
     if (!settlement) throw new Error("The invoice settlement could not be created.");
-    tx.update(medicalServices).set({ settlementId: settlement.id }).where(inArray(medicalServices.id, values.serviceIds)).run();
+    tx.update(services).set({ settlementId: settlement.id }).where(inArray(services.id, values.serviceIds)).run();
     return settlement;
   });
 }
@@ -253,18 +253,18 @@ export async function updateInvoiceSettlement(id: number, input: SettlementInput
     const [existing] = tx.select().from(invoiceSettlements).where(eq(invoiceSettlements.id, id)).all();
     if (!existing) return null;
     if (existing.settled && !values.settled) throw new Error("A settled invoice settlement cannot be reopened.");
-    const currentIds = tx.select({ id: medicalServices.id }).from(medicalServices).where(eq(medicalServices.settlementId, id)).all().map(({ id: serviceId }) => serviceId);
+    const currentIds = tx.select({ id: services.id }).from(services).where(eq(services.settlementId, id)).all().map(({ id: serviceId }) => serviceId);
     if (currentIds.length !== values.serviceIds.length || currentIds.some((serviceId) => !values.serviceIds.includes(serviceId))) {
       throw new Error("Services cannot be changed after settlement creation.");
     }
     if (existing.serviceProviderId !== values.serviceProviderId) {
       throw new Error("The service provider cannot be changed after settlement creation.");
     }
-    const services = getServices(tx, values.serviceIds, values.serviceProviderId, id);
+    const medicalServices = getServices(tx, values.serviceIds, values.serviceProviderId, id);
     const [updated] = tx.update(invoiceSettlements).set({
       serviceProviderId: values.serviceProviderId,
       receptionDate: values.receptionDate,
-      totalAmount: roundCurrency(services.reduce((total, row) => total + row.paymentAmount, 0)),
+      totalAmount: roundCurrency(medicalServices.reduce((total, row) => total + row.paymentAmount, 0)),
       paymentMode: values.paymentMode,
       paymentReference: values.paymentReference,
       bank: values.bank,
@@ -282,7 +282,7 @@ export async function deleteInvoiceSettlement(id: number) {
     const [existing] = tx.select().from(invoiceSettlements).where(eq(invoiceSettlements.id, id)).all();
     if (!existing) return null;
     if (existing.settled) throw new Error("A settled invoice settlement cannot be deleted.");
-    tx.update(medicalServices).set({ settlementId: null }).where(eq(medicalServices.settlementId, id)).run();
+    tx.update(services).set({ settlementId: null }).where(eq(services.settlementId, id)).run();
     const [deleted] = tx.delete(invoiceSettlements).where(eq(invoiceSettlements.id, id)).returning().all();
     return deleted ?? null;
   });
@@ -291,11 +291,11 @@ export async function deleteInvoiceSettlement(id: number) {
 function getServices(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], ids: number[], providerId: number, currentId?: number) {
   if (!ids.length || new Set(ids).size !== ids.length) throw new Error("Select at least one service.");
   const rows = tx.select({
-    id: medicalServices.id,
-    paymentAmount: medicalServices.paymentAmount,
-    settlementId: medicalServices.settlementId,
-    providerId: medicalServices.serviceProviderId,
-  }).from(medicalServices).where(inArray(medicalServices.id, ids)).all();
+    id: services.id,
+    paymentAmount: services.paymentAmount,
+    settlementId: services.settlementId,
+    providerId: services.serviceProviderId,
+  }).from(services).where(inArray(services.id, ids)).all();
   if (rows.length !== ids.length) throw new Error("One or more selected services were not found.");
   if (rows.some((row) => row.providerId !== providerId)) throw new Error("All services must belong to the selected service provider.");
   if (rows.some((row) => row.settlementId !== null && row.settlementId !== currentId)) throw new Error("One or more services already belong to another settlement.");

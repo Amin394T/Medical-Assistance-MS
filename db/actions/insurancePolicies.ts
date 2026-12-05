@@ -3,17 +3,17 @@
 import { and, asc, count, desc, eq, or, sql } from "drizzle-orm";
 
 import { db } from "../index";
-import { getGridPage } from "./gridList";
-import type { GridListOptions } from "./gridListTypes";
+import { getGridPage } from "../library/gridList";
+import type { GridListOptions } from "../library/gridListTypes";
 import { insuranceCoverages, insurancePolicies, insuranceProviders } from "../schemas";
 import type { InsurancePolicy, NewInsurancePolicy } from "../schemas";
-import { normalizeEmployeeName } from "./policyEmployeeNames";
+import { normalizeEmployeeName } from "../library/policyEmployeeNames";
 import {
   gridListOptionsSchema,
   insurancePolicyInputSchema,
   positiveIdSchema,
   textInputSchema,
-} from "./validation";
+} from "../library/validation";
 
 export async function listInsurancePolicies() {
   const rows = await db.select().from(insurancePolicies)

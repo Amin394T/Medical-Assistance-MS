@@ -2,7 +2,7 @@ import { Ambulance } from "lucide-react";
 
 import { listServiceProvidersPage } from "@/db/actions/serviceProviders";
 import { listProfiles } from "@/db/actions/serviceTypes";
-import { getGridListFilters, getGridListQuery } from "@/app/_lib/grid-list-query";
+import { getGridListFilters, getGridListQuery } from "@/app/_library/grid-list-query";
 import { ServiceProvidersTable } from "@/app/services/providers/service-providers-table";
 import { PageHeader } from "@/app/_components/page-header";
 

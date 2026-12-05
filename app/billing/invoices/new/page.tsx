@@ -2,7 +2,7 @@ import { ReceiptText } from "lucide-react";
 
 import { InvoiceCreationForm } from "@/app/billing/invoices/new/invoice-creation-form";
 import { PageHeader } from "@/app/_components/page-header";
-import { listInvoiceCreationRecords } from "@/db/actions/billingInvoices";
+import { listInvoiceCreationRecords } from "@/db/actions/invoices";
 
 export const dynamic = "force-dynamic";
 

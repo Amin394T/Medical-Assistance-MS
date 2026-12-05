@@ -1,6 +1,6 @@
 import { ClipboardList } from "lucide-react";
 
-import { loadMedicalRecordList } from "@/app/_lib/medical-record-list";
+import { loadMedicalRecordList } from "@/app/_library/medical-record-list";
 import { MedicalRecordsTable } from "@/app/assistance/records/medical-records-table";
 import { PageHeader } from "@/app/_components/page-header";
 

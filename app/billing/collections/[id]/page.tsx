@@ -3,7 +3,7 @@ import { Wallet } from "lucide-react";
 
 import { InvoiceCollectionForm } from "@/app/billing/collections/invoice-collection-form";
 import { PageHeader } from "@/app/_components/page-header";
-import { formatBillingReference } from "@/app/_lib/billing-reference";
+import { formatBillingReference } from "@/app/_library/billing-reference";
 import { getInvoiceCollection, listInvoiceCollectionInvoicesPage } from "@/db/actions/invoiceCollections";
 import { listInsuranceProviders } from "@/db/actions/insuranceProviders";
 

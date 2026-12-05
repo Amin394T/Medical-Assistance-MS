@@ -2,7 +2,7 @@ import { listInsurancePoliciesPage } from "@/db/actions/insurancePolicies";
 import { InsurancePoliciesTable } from "@/app/insurance/policies/insurance-policies-table";
 import { PageHeader } from "@/app/_components/page-header";
 import { ShieldHalf } from "lucide-react";
-import { getGridListFilters, getGridListQuery } from "@/app/_lib/grid-list-query";
+import { getGridListFilters, getGridListQuery } from "@/app/_library/grid-list-query";
 
 export const dynamic = "force-dynamic";
 

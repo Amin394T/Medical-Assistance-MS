@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import { Upload } from "lucide-react";
 
 import { uploadPolicyDeltaFiles } from "@/db/actions/insurancePolicyDelta";
-import { notify, notifyError } from "@/app/_lib/notifications";
+import { notify, notifyError } from "@/app/_library/notifications";
 
 type ProviderOption = { id: number; label: string };
 
