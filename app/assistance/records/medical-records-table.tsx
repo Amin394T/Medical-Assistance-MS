@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -71,14 +71,6 @@ export function MedicalRecordsTable({ records, totalCount, page, pageSize, filte
   const sortBy = sorting[0]?.id ?? sort;
   const sortDescending = sorting[0]?.desc ?? sortDesc;
 
-  useEffect(() => {
-    if (filtersEqual(filters, initialFilters)) return;
-    const timeout = window.setTimeout(() => {
-      router.replace(buildListHref(pathname, filters, 1, sortBy, sortDescending), { scroll: false });
-    }, 300);
-    return () => window.clearTimeout(timeout);
-  }, [filters, initialFilters, pathname, router, sortBy, sortDescending]);
-
   const table = useTable({
     features,
     columns,
@@ -88,6 +80,12 @@ export function MedicalRecordsTable({ records, totalCount, page, pageSize, filte
     getRowId: (record) => String(record.id),
   });
   const updateFilter = (key: keyof MedicalRecordFilters, value: string) => setFilters((current) => ({ ...current, [key]: value }));
+  const applyFilters = (nextFilters: MedicalRecordFilters = filters) => router.replace(buildListHref(pathname, nextFilters, 1, sortBy, sortDescending), { scroll: false });
+  const applyFilterChange = (key: keyof MedicalRecordFilters, value: string) => {
+    const nextFilters = { ...initialFilters, [key]: value };
+    setFilters((current) => ({ ...current, [key]: value }));
+    applyFilters(nextFilters);
+  };
   const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
   const resetTable = () => {
     setFilters(EMPTY_FILTERS);
@@ -97,7 +95,7 @@ export function MedicalRecordsTable({ records, totalCount, page, pageSize, filte
   const exportRows = async () => {
     setExporting(true);
     try {
-      const allRecords = await listAllMedicalRecords(filters);
+      const allRecords = await listAllMedicalRecords(initialFilters);
       downloadCsvFile("medical-records.csv", ["Reference", "Policy Number", "Client Company", "Insurance Company", "Victim Name", "Victim National ID", "Accident Date", "Status", "Manager"], allRecords.map((record) => [
         formatMedicalRecordReference(record.type, record.reference),
         record.policy,
@@ -118,21 +116,21 @@ export function MedicalRecordsTable({ records, totalCount, page, pageSize, filte
   const toggleSort = (columnId: string) => {
     const [nextSort] = toggleSingleSort(sorting, columnId, { id: "accidentDate", desc: true });
     setSorting([nextSort]);
-    router.replace(buildListHref(pathname, filters, 1, nextSort.id, nextSort.desc), { scroll: false });
+    router.replace(buildListHref(pathname, initialFilters, 1, nextSort.id, nextSort.desc), { scroll: false });
   };
 
   return (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="flex items-end">
             <div className="flex flex-wrap items-end gap-3 p-5">
-              <FilterInput label="Reference" value={filters.referenceNumber} onChange={(value) => updateFilter("referenceNumber", value)} />
-              <FilterInput label="Policy Number" value={filters.policyNumber} onChange={(value) => updateFilter("policyNumber", value)} />
-              <FilterInput label="Client Company" value={filters.clientCompany} onChange={(value) => updateFilter("clientCompany", value)} />
-              <FilterInput label="Victim Name" value={filters.victimName} onChange={(value) => updateFilter("victimName", value)} />
-              <FilterInput label="Victim National ID" value={filters.victimNationalId} onChange={(value) => updateFilter("victimNationalId", value)} />
-              <FilterInput label="Manager" value={filters.manager} onChange={(value) => updateFilter("manager", value)} />
-              <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Status</span><select value={filters.recordStatus} onChange={(event) => updateFilter("recordStatus", event.target.value)} className={filterClass}><option value="">All statuses</option>{["In Progress", "Disputed", "Rejected", "Closed", "Abandoned"].map((status) => <option key={status} value={status}>{status}</option>)}</select></label>
-              <div className="w-full max-w-72"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Accident Date</span><div className="grid grid-cols-2 gap-2"><input type="date" value={filters.accidentFrom} onChange={(event) => updateFilter("accidentFrom", event.target.value)} className={filterClass} /><input type="date" value={filters.accidentTo} onChange={(event) => updateFilter("accidentTo", event.target.value)} className={filterClass} /></div></div>
+              <FilterInput label="Reference" value={filters.referenceNumber} onChange={(value) => updateFilter("referenceNumber", value)} onApply={applyFilters} />
+              <FilterInput label="Policy Number" value={filters.policyNumber} onChange={(value) => updateFilter("policyNumber", value)} onApply={applyFilters} />
+              <FilterInput label="Client Company" value={filters.clientCompany} onChange={(value) => updateFilter("clientCompany", value)} onApply={applyFilters} />
+              <FilterInput label="Victim Name" value={filters.victimName} onChange={(value) => updateFilter("victimName", value)} onApply={applyFilters} />
+              <FilterInput label="Victim National ID" value={filters.victimNationalId} onChange={(value) => updateFilter("victimNationalId", value)} onApply={applyFilters} />
+              <FilterInput label="Manager" value={filters.manager} onChange={(value) => updateFilter("manager", value)} onApply={applyFilters} />
+              <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Status</span><select value={filters.recordStatus} onChange={(event) => applyFilterChange("recordStatus", event.target.value)} className={filterClass}><option value="">All statuses</option>{["In Progress", "Disputed", "Rejected", "Closed", "Abandoned"].map((status) => <option key={status} value={status}>{status}</option>)}</select></label>
+              <div className="w-full max-w-72"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Accident Date</span><div className="grid grid-cols-2 gap-2"><input type="date" value={filters.accidentFrom} onChange={(event) => applyFilterChange("accidentFrom", event.target.value)} className={filterClass} /><input type="date" value={filters.accidentTo} onChange={(event) => applyFilterChange("accidentTo", event.target.value)} className={filterClass} /></div></div>
             </div>
             <div className="flex gap-2 h-fit p-5"><button type="button" onClick={() => void exportRows()} disabled={exporting} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700 disabled:opacity-50"><Download className="h-3.5 w-3.5"/>Download</button><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5"/>Reset</button></div>
           </div>
@@ -146,11 +144,11 @@ export function MedicalRecordsTable({ records, totalCount, page, pageSize, filte
           <div className="flex flex-col gap-3 border-t border-slate-200 px-5 py-4 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-end">
             <div className="flex items-center gap-3">
               {page > 1
-                ? <Link href={buildListHref(pathname, filters, page - 1, sortBy, sortDescending)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold hover:border-teal-300 hover:text-teal-700">Previous</Link>
+                ? <Link href={buildListHref(pathname, initialFilters, page - 1, sortBy, sortDescending)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold hover:border-teal-300 hover:text-teal-700">Previous</Link>
                 : <span  className="rounded-lg border border-slate-100 px-3 py-2 text-xs font-semibold text-slate-400"><ChevronLeft className="h-4 w-4" /></span>}
               <span>Page {page} / {pageCount}</span>
               {page < pageCount
-                ? <Link href={buildListHref(pathname, filters, page + 1, sortBy, sortDescending)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold hover:border-teal-300 hover:text-teal-700">Next</Link>
+                ? <Link href={buildListHref(pathname, initialFilters, page + 1, sortBy, sortDescending)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold hover:border-teal-300 hover:text-teal-700">Next</Link>
                 : <span  className="rounded-lg border border-slate-100 px-3 py-2 text-xs font-semibold text-slate-400"><ChevronRight className="h-4 w-4" /></span>}
             </div>
           </div>
@@ -158,19 +156,7 @@ export function MedicalRecordsTable({ records, totalCount, page, pageSize, filte
   );
 }
 
-function FilterInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) { return <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">{label}</span><input value={value} onChange={(event) => onChange(event.target.value)} className={filterClass} placeholder="Any" /></label>; }
-
-function filtersEqual(left: MedicalRecordFilters, right: MedicalRecordFilters) {
-  return left.policyNumber === right.policyNumber &&
-    left.clientCompany === right.clientCompany &&
-    left.referenceNumber === right.referenceNumber &&
-    left.victimName === right.victimName &&
-    left.victimNationalId === right.victimNationalId &&
-    left.recordStatus === right.recordStatus &&
-    left.manager === right.manager &&
-    left.accidentFrom === right.accidentFrom &&
-    left.accidentTo === right.accidentTo;
-}
+function FilterInput({ label, value, onChange, onApply }: { label: string; value: string; onChange: (value: string) => void; onApply: () => void }) { return <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">{label}</span><input value={value} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); onApply(); } }} className={filterClass} placeholder="Any" /></label>; }
 
 function buildListHref(pathname: string, filters: MedicalRecordFilters, page: number, sort: string, sortDesc: boolean) {
   const params = new URLSearchParams();

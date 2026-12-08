@@ -20,6 +20,7 @@ type PolicyOption = {
 type MedicalRecordCallFormProps = {
   policies: PolicyOption[];
   jobs: string[];
+  accidentCauses: string[];
   displayReportingDate: string;
 };
 
@@ -37,7 +38,7 @@ type CallFormValues = {
   victimNationalId: string;
   victimPhone: string;
   victimJob: string;
-  accidentCause: "FAL" | "EQP" | "FTG" | "HZD" | "VLC" | "OBJ" | "";
+  accidentCause: string;
 };
 
 type RenderableField = {
@@ -71,7 +72,7 @@ const initialValues: CallFormValues = {
   accidentCause: "",
 };
 
-export function MedicalRecordCallForm({ policies, jobs, displayReportingDate }: MedicalRecordCallFormProps) {
+export function MedicalRecordCallForm({ policies, jobs, accidentCauses, displayReportingDate }: MedicalRecordCallFormProps) {
   const router = useRouter();
   const form = useForm({
     defaultValues: {
@@ -134,7 +135,7 @@ export function MedicalRecordCallForm({ policies, jobs, displayReportingDate }: 
             <div className="grid gap-5 md:grid-cols-3">
               <form.Field name="type" children={(field) => <SelectField field={field as unknown as RenderableField} label="Record Type" required options={[{ value: "AT", label: "Workplace accident" }, { value: "MD", label: "Illness & pain" }, { value: "VP", label: "Policy verification" }, { value: "SS", label: "Special service" }, { value: "MP", label: "Occupational disease" }]} />} />
               <Field form={form as unknown as FormRenderer} name="accidentDate" label="Accident Date" required type="datetime-local" />
-              <form.Field name="accidentCause" children={(field) => <SelectField field={field as unknown as RenderableField} label="Accident Cause" options={[{ value: "FAL", label: "Falling or slipping" }, { value: "EQP", label: "Machine or equipment" }, { value: "FTG", label: "Overexertion and fatigue" }, { value: "HZD", label: "Hazardous substance" }, { value: "VLC", label: "Workplace violence" }, { value: "OBJ", label: "Moving objects" }]} placeholder="Select a cause" />} />
+              <Field form={form as unknown as FormRenderer} name="accidentCause" label="Accident Cause" options={accidentCauses} />
               <form.Field name="accidentPlace" children={(field) => <SelectField field={field as unknown as RenderableField} label="Accident Place" options={[{ value: "WKS", label: "Workshop" }, { value: "RUT", label: "Route" }, { value: "OFC", label: "Office" }, { value: "CST", label: "Construction" }]} />} />
               <form.Field name="accidentEvolution" children={(field) => <SelectField field={field as unknown as RenderableField} label="Accident Evolution" required options={[{ value: "INT", label: "Initial" }, { value: "RLP", label: "Relapse" }, { value: "DTH", label: "Death" }, { value: "CMP", label: "Complement" }]} />} />
             </div>

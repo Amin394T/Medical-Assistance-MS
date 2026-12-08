@@ -69,7 +69,7 @@ export const medicalRecordCreateSchema = z.object({
   accidentDate: dateSchema,
   accidentType: z.enum(["AT", "MD", "VP", "SS", "MP"]),
   accidentPlace: z.enum(["WKS", "RUT", "OFC", "CST"]).nullable(),
-  accidentCause: z.enum(["FAL", "EQP", "FTG", "HZD", "VLC", "OBJ"]).nullable(),
+  accidentCause: nullableTextSchema,
   accidentEvolution: z.enum(["INT", "RLP", "DTH", "CMP"]),
   victimFirstName: nullableTextSchema,
   victimLastName: nullableTextSchema,

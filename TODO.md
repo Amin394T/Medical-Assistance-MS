@@ -13,11 +13,7 @@
     - fiche de verification de couverture
     - prise en charge
     - certificats
-
 - trim and change case where needed
-- validate delta file employees policies
-- regulatory doctor should come from service providers
-- filter fields loose focus after typing
 - add import live log in delta upload screen
 
 

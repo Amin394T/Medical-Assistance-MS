@@ -1,6 +1,6 @@
 import { ClipboardPen } from "lucide-react";
 
-import { getMedicalRecord, listJobs } from "@/db/actions/medicalRecords";
+import { getMedicalRecord, listAccidentCauses, listJobs } from "@/db/actions/medicalRecords";
 import { listRecordMedicalCertificatesPage } from "@/db/actions/medicalCertificates";
 import { listRecordServicesPage } from "@/db/actions/services";
 import { listServiceProviders } from "@/db/actions/serviceProviders";
@@ -19,13 +19,14 @@ export default async function MedicalRecordDetailsPage({ params }: {
 	const recordId = Number(id);
 	if (!Number.isInteger(recordId) || recordId < 1) return <Message message="Record not found." />;
 
-	const [record, services, certificates, providers, serviceTypes, jobs] = await Promise.all([
+	const [record, services, certificates, providers, serviceTypes, jobs, accidentCauses] = await Promise.all([
 		getMedicalRecord(recordId),
 		listRecordServicesPage(recordId),
 		listRecordMedicalCertificatesPage(recordId),
 		listServiceProviders(),
 		listServiceTypes(),
 		listJobs(),
+		listAccidentCauses(),
 	]);
 	if (!record) return <Message message="Record Not Found." />;
 
@@ -38,6 +39,8 @@ export default async function MedicalRecordDetailsPage({ params }: {
 				<MedicalRecordEditForm
 					record={record}
 					jobs={jobs.filter((job): job is string => job !== null)}
+					accidentCauses={accidentCauses.filter((cause): cause is string => cause !== null)}
+					regulatoryDoctors={providers.filter((provider) => provider.profile.trim().toLowerCase() === "regulatory doctor").map((provider) => provider.label)}
 				/>
 				<MedicalRecordDetailsTables recordId={recordId} services={services} certificates={certificates} serviceTypes={serviceTypes} providers={providers} />
 			</div>

@@ -12,7 +12,7 @@ export const medicalRecords = sqliteTable("medical_records", {
   accidentDate: integer("accident_date", { mode: "timestamp" }).notNull(),
   accidentType: text("accident_type", { enum: ["AT", "MD", "VP", "SS", "MP"] }).notNull(),
   accidentPlace: text("accident_place", { enum: ["WKS", "RUT", "OFC", "CST"] }),
-  accidentCause: text("accident_cause", { enum: ["FAL", "EQP", "FTG", "HZD", "VLC", "OBJ"] }),
+  accidentCause: text("accident_cause"),
   accidentEvolution: text("accident_evolution", { enum: ["INT", "RLP", "DTH", "CMP"] }).notNull(),
   victimFirstName: text("victim_first_name"),
   victimLastName: text("victim_last_name"),
@@ -38,7 +38,7 @@ export type NewMedicalRecord = {
   accidentDate: Date;
   accidentType: "AT" | "MD" | "VP" | "SS" | "MP";
   accidentPlace: "WKS" | "RUT" | "OFC" | "CST" | null;
-  accidentCause: "FAL" | "EQP" | "FTG" | "HZD" | "VLC" | "OBJ" | null;
+  accidentCause: string | null;
   accidentEvolution: "INT" | "RLP" | "DTH" | "CMP";
   victimFirstName: string | null;
   victimLastName: string | null;
@@ -54,7 +54,7 @@ export type SetMedicalRecord = {
   accidentDate: Date;
   accidentType: "AT" | "MD" | "VP" | "SS" | "MP";
   accidentPlace: "WKS" | "RUT" | "OFC" | "CST" | null;
-  accidentCause: "FAL" | "EQP" | "FTG" | "HZD" | "VLC" | "OBJ" | null;
+  accidentCause: string | null;
   accidentEvolution: "INT" | "RLP" | "DTH" | "CMP";
   victimFirstName: string | null;
   victimLastName: string | null;

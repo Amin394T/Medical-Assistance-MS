@@ -14,9 +14,11 @@ type MedicalRecordDetails = NonNullable<Awaited<ReturnType<typeof getMedicalReco
 type MedicalRecordEditFormProps = {
   record: MedicalRecordDetails;
   jobs: string[];
+  accidentCauses: string[];
+  regulatoryDoctors: string[];
 };
 
-export function MedicalRecordEditForm({ record, jobs }: MedicalRecordEditFormProps) {
+export function MedicalRecordEditForm({ record, jobs, accidentCauses, regulatoryDoctors }: MedicalRecordEditFormProps) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
@@ -83,9 +85,7 @@ export function MedicalRecordEditForm({ record, jobs }: MedicalRecordEditFormPro
             ["AT", "Workplace accident"], ["MD", "Illness & pain"], ["VP", "Policy verification"], ["SS", "Special service"], ["MP", "Occupational disease"],
           ]} />
           <DateTimeField name="accidentDate" label="Accident Date" value={record.accidentDate} required />
-          <SelectField name="accidentCause" label="Accident Cause" defaultValue={record.accidentCause ?? ""} options={[
-            ["", "Not specified"], ["FAL", "Falling or slipping"], ["EQP", "Machine or equipment"], ["FTG", "Overexertion and fatigue"], ["HZD", "Hazardous substance"], ["VLC", "Workplace violence"], ["OBJ", "Moving objects"],
-          ]} />
+          <TextField name="accidentCause" label="Accident Cause" defaultValue={record.accidentCause ?? ""} options={accidentCauses} />
           <SelectField name="accidentPlace" label="Accident Place" defaultValue={record.accidentPlace ?? ""} options={[
             ["", "Not specified"], ["WKS", "Workshop"], ["RUT", "Route"], ["OFC", "Office"], ["CST", "Construction"],
           ]} />
@@ -111,7 +111,7 @@ export function MedicalRecordEditForm({ record, jobs }: MedicalRecordEditFormPro
             ["PRG", "In progress"], ["DSP", "Disputed"], ["RJC", "Rejected"], ["CLS", "Closed"], ["ABN", "Abandoned"],
           ]} />
           <ReadOnly label="Status Reason" value={getStatusReasonLabel(record.statusReason)} />
-          <TextField name="regulatoryDoctor" label="Regulatory Doctor" defaultValue={record.regulatoryDoctor ?? ""} />
+          <TextField name="regulatoryDoctor" label="Regulatory Doctor" defaultValue={record.regulatoryDoctor ?? ""} options={regulatoryDoctors} />
           <ReadOnly label="Manager" value={record.manager} />
           <TextField name="observation" label="Observation" defaultValue={record.observation ?? ""} />
         </div>

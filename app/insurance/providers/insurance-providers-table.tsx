@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { RotateCcw, Save, SquarePen, SquarePlus, Trash2, X } from "lucide-react";
 import { createColumnHelper, createSortedRowModel, rowSortingFeature, tableFeatures, useTable } from "@tanstack/react-table";
@@ -66,13 +66,7 @@ export function InsuranceProvidersTable({ rows, totalCount, page, pageSize, filt
   const [newSaving, setNewSaving] = useState(false);
   const [feesDialog, setFeesDialog] = useState<{ providerId: number; label: string; items: CommissionDraft[]; loading: boolean; saving: boolean } | null>(null);
 
-  useEffect(() => {
-    if (JSON.stringify(filters) === JSON.stringify(initialFilters)) return;
-    const timeout = window.setTimeout(() => {
-      router.replace(buildGridListHref(pathname, filters, 1, sorting[0]?.id ?? sort, sorting[0]?.desc ?? sortDesc), { scroll: false });
-    }, 300);
-    return () => window.clearTimeout(timeout);
-  }, [filters, initialFilters, pathname, router, sort, sortDesc, sorting]);
+  const applyFilters = () => router.replace(buildGridListHref(pathname, filters, 1, sorting[0]?.id ?? sort, sorting[0]?.desc ?? sortDesc), { scroll: false });
   const table = useTable({ features, columns, data: rows, state: { sorting }, manualSorting: true });
 
   const resetTable = () => {
@@ -84,7 +78,7 @@ export function InsuranceProvidersTable({ rows, totalCount, page, pageSize, filt
   const updateSort = (columnId: string) => {
     const [next] = toggleSingleSort(sorting, columnId, { id: "label", desc: false });
     setSorting([next]);
-    router.replace(buildGridListHref(pathname, filters, 1, next.id, next.desc), { scroll: false });
+    router.replace(buildGridListHref(pathname, initialFilters, 1, next.id, next.desc), { scroll: false });
   };
   const startCreate = () => {
     setNewDraft({ label: "", phone: "", email: "" });
@@ -161,7 +155,7 @@ export function InsuranceProvidersTable({ rows, totalCount, page, pageSize, filt
   return <>
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-end gap-3 px-5 py-5">
-        <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Label</span><input value={filters.label} onChange={(event) => setFilters((current) => ({ ...current, label: event.target.value }))} className={filterClass} placeholder="Any" /></label>
+        <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Label</span><input value={filters.label} onChange={(event) => setFilters((current) => ({ ...current, label: event.target.value }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); applyFilters(); } }} className={filterClass} placeholder="Any" /></label>
         <div className="ml-auto flex shrink-0 items-end justify-end gap-2"><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5" />Reset Table</button><button type="button" onClick={startCreate} disabled={newDraft !== null} className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50"><SquarePlus className="h-3.5 w-3.5" />Create Provider</button></div>
       </div>
       <div className="overflow-x-auto">
@@ -192,7 +186,7 @@ export function InsuranceProvidersTable({ rows, totalCount, page, pageSize, filt
           </tbody>
         </table>
       </div>
-      <ServerGridPagination pathname={pathname} page={page} pageSize={pageSize} totalCount={totalCount} filters={filters} sort={sorting[0]?.id ?? sort} sortDesc={sorting[0]?.desc ?? sortDesc} />
+      <ServerGridPagination pathname={pathname} page={page} pageSize={pageSize} totalCount={totalCount} filters={initialFilters} sort={sorting[0]?.id ?? sort} sortDesc={sorting[0]?.desc ?? sortDesc} />
     </div>
     {feesDialog ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !feesDialog.saving) setFeesDialog(null); }}>
       <section  className="w-full max-w-xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">

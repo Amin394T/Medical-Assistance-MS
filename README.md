@@ -179,7 +179,7 @@
     + accident type: required, list (workplace accident - AT, illness & pain - MD, policy verification - VP, special service - SS, occupational disease - MP), defaults to "AT" ;
     + accident date: required, date-time, defaults to NOW ;
     + accident place: list (workshop - WKS, route - RUT, office - OFC, construction - CST) ;
-    + accident cause: list (falling or slipping - FAL, machine or equipment - EQP, overexertion and fatigue - FTG, hazardous substance - HZD, workplace violence - VLC, moving objects - OBJ) ;
+    + accident cause: combo-box ;
     + accident evolution: required, list (initial - INT, relapse - RLP, death - DTH, complement - CMP), defaults to "INT" ;
 
     // 3. victim data:

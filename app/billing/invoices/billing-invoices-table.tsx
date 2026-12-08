@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Download, RotateCcw, SquarePlus } from "lucide-react";
@@ -47,22 +47,21 @@ export function InvoicesTable({ rows, totalCount, page, pageSize, filters: initi
   const router = useRouter();
   const [filters, setFilters] = useState(initialFilters);
   const [sorting, setSorting] = useState<SortingState>([{ id: sort, desc: sortDesc }]);
-  useEffect(() => {
-    if (JSON.stringify(filters) === JSON.stringify(initialFilters)) return;
-    const timeout = window.setTimeout(() => {
-      router.replace(buildGridListHref(pathname, filters, 1, sorting[0]?.id ?? sort, sorting[0]?.desc ?? sortDesc), { scroll: false });
-    }, 300);
-    return () => window.clearTimeout(timeout);
-  }, [filters, initialFilters, pathname, router, sort, sortDesc, sorting]);
+  const applyFilters = () => router.replace(buildGridListHref(pathname, filters, 1, sorting[0]?.id ?? sort, sorting[0]?.desc ?? sortDesc), { scroll: false });
+  const applyFilterChange = (key: keyof typeof initialFilters, value: string) => {
+    const nextFilters = { ...initialFilters, [key]: value };
+    setFilters((current) => ({ ...current, [key]: value }));
+    router.replace(buildGridListHref(pathname, nextFilters, 1, sorting[0]?.id ?? sort, sorting[0]?.desc ?? sortDesc), { scroll: false });
+  };
   const table = useTable({ features, columns, data: rows, state: { sorting }, manualSorting: true });
 
   const exportRows = async () => {
     try {
       const allRows = await listInvoices();
       const matchingRows = allRows.filter((row) =>
-        formatBillingReference("invoice", row.reference).toLowerCase().includes(filters.reference.trim().toLowerCase()) &&
-        formatMedicalRecordReference(row.accidentType, row.medicalRecordReference).toLowerCase().includes(filters.record.trim().toLowerCase()) &&
-        (filters.cashed === "" || String(row.collected) === filters.cashed),
+        formatBillingReference("invoice", row.reference).toLowerCase().includes(initialFilters.reference.trim().toLowerCase()) &&
+        formatMedicalRecordReference(row.accidentType, row.medicalRecordReference).toLowerCase().includes(initialFilters.record.trim().toLowerCase()) &&
+        (initialFilters.cashed === "" || String(row.collected) === initialFilters.cashed),
       );
       downloadCsvFile("record-billing.csv", ["Reference", "Record", "Issue Date", "Total Amount", "Collection"],
         matchingRows.map((row) => [
@@ -85,13 +84,13 @@ export function InvoicesTable({ rows, totalCount, page, pageSize, filters: initi
   const updateSort = (columnId: string) => {
     const [next] = toggleSingleSort(sorting, columnId, { id: "issueDate", desc: true });
     setSorting([next]);
-    router.replace(buildGridListHref(pathname, filters, 1, next.id, next.desc), { scroll: false });
+    router.replace(buildGridListHref(pathname, initialFilters, 1, next.id, next.desc), { scroll: false });
   };
   return <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
     <div className="flex flex-wrap items-end gap-3 px-5 py-5">
-      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Reference</span><input value={filters.reference} onChange={(event) => setFilters((current) => ({ ...current, reference: event.target.value }))} className={filterClass} placeholder="Any" /></label>
-      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Record</span><input value={filters.record} onChange={(event) => setFilters((current) => ({ ...current, record: event.target.value }))} className={filterClass} placeholder="Any" /></label>
-      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Cashed</span><select value={filters.cashed} onChange={(event) => setFilters((current) => ({ ...current, cashed: event.target.value }))} className={filterClass}><option value="">All</option><option value="true">Yes</option><option value="false">No</option></select></label>
+      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Reference</span><input value={filters.reference} onChange={(event) => setFilters((current) => ({ ...current, reference: event.target.value }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); applyFilters(); } }} className={filterClass} placeholder="Any" /></label>
+      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Record</span><input value={filters.record} onChange={(event) => setFilters((current) => ({ ...current, record: event.target.value }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); applyFilters(); } }} className={filterClass} placeholder="Any" /></label>
+      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Cashed</span><select value={filters.cashed} onChange={(event) => applyFilterChange("cashed", event.target.value)} className={filterClass}><option value="">All</option><option value="true">Yes</option><option value="false">No</option></select></label>
       <div className="ml-auto flex shrink-0 items-end justify-end gap-2"><button type="button" onClick={exportRows} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><Download className="h-3.5 w-3.5" />Download</button><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5" />Reset</button><Link href="/billing/invoices/new" className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"><SquarePlus className="h-3.5 w-3.5" />New Invoice</Link></div>
     </div>
     <div className="overflow-x-auto">
@@ -114,7 +113,7 @@ export function InvoicesTable({ rows, totalCount, page, pageSize, filters: initi
         })}</tr>) : <tr><td colSpan={columns.length} className="px-5 py-16 text-center text-sm text-slate-500">No invoices match these filters.</td></tr>}</tbody>
       </table>
     </div>
-    <ServerGridPagination pathname={pathname} page={page} pageSize={pageSize} totalCount={totalCount} filters={filters} sort={sorting[0]?.id ?? sort} sortDesc={sorting[0]?.desc ?? sortDesc} />
+    <ServerGridPagination pathname={pathname} page={page} pageSize={pageSize} totalCount={totalCount} filters={initialFilters} sort={sorting[0]?.id ?? sort} sortDesc={sorting[0]?.desc ?? sortDesc} />
   </div>;
 }
 

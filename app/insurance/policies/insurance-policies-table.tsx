@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   RotateCcw,
@@ -74,13 +74,12 @@ export function InsurancePoliciesTable({ rows, totalCount, page, pageSize, filte
   const [dialog, setDialog] = useState<{ policyId: number; employees: string[]; loading: boolean } | null>(null);
   const [employeeQuery, setEmployeeQuery] = useState("");
 
-  useEffect(() => {
-    if (JSON.stringify(filters) === JSON.stringify(initialFilters)) return;
-    const timeout = window.setTimeout(() => {
-      router.replace(buildGridListHref(pathname, filters, 1, sorting[0]?.id ?? sort, sorting[0]?.desc ?? sortDesc), { scroll: false });
-    }, 300);
-    return () => window.clearTimeout(timeout);
-  }, [filters, initialFilters, pathname, router, sort, sortDesc, sorting]);
+  const applyFilters = () => router.replace(buildGridListHref(pathname, filters, 1, sorting[0]?.id ?? sort, sorting[0]?.desc ?? sortDesc), { scroll: false });
+  const applyFilterChange = (key: keyof typeof initialFilters, value: string) => {
+    const nextFilters = { ...initialFilters, [key]: value };
+    setFilters((current) => ({ ...current, [key]: value }));
+    router.replace(buildGridListHref(pathname, nextFilters, 1, sorting[0]?.id ?? sort, sorting[0]?.desc ?? sortDesc), { scroll: false });
+  };
   const table = useTable({ features, columns, data: rows, state: { sorting }, manualSorting: true });
 
   const resetTable = () => {
@@ -92,7 +91,7 @@ export function InsurancePoliciesTable({ rows, totalCount, page, pageSize, filte
   const updateSort = (columnId: string) => {
     const [next] = toggleSingleSort(sorting, columnId, { id: "statusDate", desc: true });
     setSorting([next]);
-    router.replace(buildGridListHref(pathname, filters, 1, next.id, next.desc), { scroll: false });
+    router.replace(buildGridListHref(pathname, initialFilters, 1, next.id, next.desc), { scroll: false });
   };
 
   const openEmployees = async (policyId: number) => {
@@ -111,9 +110,9 @@ export function InsurancePoliciesTable({ rows, totalCount, page, pageSize, filte
     <>
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-end gap-3 px-5 py-5">
-          <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Policy Number</span><input value={filters.policyNumber} onChange={(event) => setFilters((current) => ({ ...current, policyNumber: event.target.value }))} className={filterClass} placeholder="Any" /></label>
-          <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Client Company</span><input value={filters.clientCompany} onChange={(event) => setFilters((current) => ({ ...current, clientCompany: event.target.value }))} className={filterClass} placeholder="Any" /></label>
-          <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Status</span><select value={filters.status} onChange={(event) => setFilters((current) => ({ ...current, status: event.target.value }))} className={filterClass}><option value="">All statuses</option><option value="VLD">Valid</option><option value="SPD">Suspended</option><option value="TRM">Terminated</option></select></label>
+          <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Policy Number</span><input value={filters.policyNumber} onChange={(event) => setFilters((current) => ({ ...current, policyNumber: event.target.value }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); applyFilters(); } }} className={filterClass} placeholder="Any" /></label>
+          <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Client Company</span><input value={filters.clientCompany} onChange={(event) => setFilters((current) => ({ ...current, clientCompany: event.target.value }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); applyFilters(); } }} className={filterClass} placeholder="Any" /></label>
+          <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Status</span><select value={filters.status} onChange={(event) => applyFilterChange("status", event.target.value)} className={filterClass}><option value="">All statuses</option><option value="VLD">Valid</option><option value="SPD">Suspended</option><option value="TRM">Terminated</option></select></label>
           <div className="ml-auto flex shrink-0 items-end justify-end"><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5" />Reset Table</button></div>
         </div>
         <div className="overflow-x-auto">
@@ -141,7 +140,7 @@ export function InsurancePoliciesTable({ rows, totalCount, page, pageSize, filte
             </tbody>
           </table>
         </div>
-        <ServerGridPagination pathname={pathname} page={page} pageSize={pageSize} totalCount={totalCount} filters={filters} sort={sorting[0]?.id ?? sort} sortDesc={sorting[0]?.desc ?? sortDesc} />
+        <ServerGridPagination pathname={pathname} page={page} pageSize={pageSize} totalCount={totalCount} filters={initialFilters} sort={sorting[0]?.id ?? sort} sortDesc={sorting[0]?.desc ?? sortDesc} />
       </div>
 
       {dialog ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setDialog(null); }}>

@@ -145,6 +145,14 @@ export async function listJobs() {
   return rows.map(({ job }) => job);
 }
 
+export async function listAccidentCauses() {
+  const rows = await db
+    .selectDistinct({ cause: medicalRecords.accidentCause })
+    .from(medicalRecords)
+    .where(isNotNull(medicalRecords.accidentCause));
+  return rows.map(({ cause }) => cause);
+}
+
 export async function createMedicalRecord(input: NewMedicalRecord) {
   input = medicalRecordCreateSchema.parse(input);
   return db.transaction((tx) => {

@@ -1,5 +1,5 @@
 import { listInsurancePolicies } from "@/db/actions/insurancePolicies";
-import { listJobs } from "@/db/actions/medicalRecords";
+import { listAccidentCauses, listJobs } from "@/db/actions/medicalRecords";
 import { MedicalRecordCallForm } from "@/app/assistance/call/medical-record-call-form";
 import { PageHeader } from "@/app/_components/page-header";
 import { Headset } from "lucide-react";
@@ -7,7 +7,7 @@ import { Headset } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export default async function CallPage() {
-	const [policies, jobs] = await Promise.all([listInsurancePolicies(), listJobs()]);
+	const [policies, jobs, accidentCauses] = await Promise.all([listInsurancePolicies(), listJobs(), listAccidentCauses()]);
 	const now = new Date();
 
 	return (
@@ -22,6 +22,7 @@ export default async function CallPage() {
 				insuranceCompanyLabel: insuranceCompany,
 			}))}
 			jobs={jobs.filter((job): job is string => job !== null)}
+			accidentCauses={accidentCauses.filter((cause): cause is string => cause !== null)}
 			displayReportingDate={now.toISOString()}
 				/>
 			</div>
