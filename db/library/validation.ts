@@ -112,25 +112,26 @@ export const serviceUpdateSchema = z.object({
 
 const certificateFields = {
   type: z.enum(["INIT", "PROL", "AGGR", "ABLA", "RECO", "WORK", "RELA"]),
-  serviceProviderId: positiveIdSchema.nullable().optional(),
   compensationRate: nonNegativeAmountSchema.nullable().optional(),
   dayCount: numericValueSchema.pipe(z.number().int().nonnegative()),
-  startDate: nullableDateSchema,
-  endDate: nullableDateSchema,
+  startDate: dateSchema,
   observation: optionalNullableTextSchema,
 };
 
 export const medicalCertificateInputSchema = z.object(certificateFields)
   .extend({ id: positiveIdSchema.optional() })
-  .superRefine(({ startDate, endDate }, context) => {
-    if (startDate && endDate && startDate > endDate) {
-      context.addIssue({
-        code: "custom",
-        path: ["endDate"],
-        message: "End date must be on or after start date.",
-      });
-    }
+  .transform(({ startDate, dayCount, ...values }) => {
+    const endDate = new Date(startDate);
+    endDate.setDate(endDate.getDate() + dayCount);
+    return { ...values, startDate, dayCount, endDate };
   });
+
+export const medicalDocumentInputSchema = z.object({
+  id: positiveIdSchema.optional(),
+  type: z.enum(["FILE", "COVE", "VERI", "CLOS", "OPEN"]),
+  uploaded: optionalNullableTextSchema,
+  observation: optionalNullableTextSchema,
+}).strict();
 
 export const insuranceProviderInputSchema = z.object({
   id: positiveIdSchema.optional(),

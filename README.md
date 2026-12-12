@@ -74,8 +74,9 @@
     + displayed fields / columns:
         1. for medical record: all, reference is displayed as the header title, last updater and last updated displayed inline under the form as "Modified by ... at ..." ;
         2. for services: all except record, payment amount, billing amount, and tax rate, service type drop-down list is searchable by type and profile ;
-        3. for medical certificates: all except record;
-    + behavior: update should scroll the page to the top, without any redirect ;
+        3. for medical certificates: all except record, ordered by type, start date, day count, end date, compensation rate, and observation ;
+        4. for medical documents: all except record, ordered by type, generation date, uploaded, and observation ;
+    + behavior: update should scroll the page to the top, without any redirect; closed records are read-only ;
     
 - client policies :
     + domain: issurance management ;
@@ -201,11 +202,17 @@
 - medical certificate :
     + record: required, selectable (from medical records), hidden ;
     + type: required, list (initial - INIT, prolongation - PROL, aggravation - AGGR, ablation - ABLA, recovery - RECO, return - WORK, relapse - RELA) ;
-    + service provider: selectable (displays "label") ;
     + compensation rate: number ;
     + day count: required, number ;
-    + start date: date ;
-    + end date: date ;
+    + start date: date, required ;
+    + end date: required, date, read-only, defaults to "start date" + "day count" ;
+    + observation ;
+
+- medical documents :
+    + record: required, selectable (from medical records), hidden ;
+    + type: required, list (record file - FILE, coverage - COVE, verification - VERI, closing letter - CLOS, opening letter - OPEN) ;
+    + generation date: required, read-only, date-time, defaults to NOW ;
+    + uploaded ;
     + observation ;
 
 - insurance provider :

@@ -3,8 +3,8 @@
 import { asc, count, desc, eq } from "drizzle-orm";
 
 import { db } from "../index";
-import { touchMedicalRecord } from "./medicalRecordAudit";
-import { medicalCertificates, serviceProviders } from "../schemas";
+import { assertMedicalRecordOpen, touchMedicalRecord } from "./medicalRecordAudit";
+import { medicalCertificates, medicalRecords } from "../schemas";
 import type { MedicalCertificate, NewMedicalCertificate } from "../schemas";
 import { medicalCertificateInputSchema, positiveIdSchema } from "../library/validation";
 import { getGridPage } from "../library/gridList";
@@ -13,20 +13,13 @@ import { gridListOptionsSchema } from "../library/validation";
 
 export async function listRecordMedicalCertificates(recordId: number) {
   recordId = positiveIdSchema.parse(recordId);
-  const rows = await db
-    .select()
-    .from(medicalCertificates)
-    .leftJoin(serviceProviders, eq(medicalCertificates.serviceProviderId, serviceProviders.id))
-    .where(eq(medicalCertificates.medicalRecordId, recordId));
-
-  return rows.map(({ medical_certificates, service_providers }) => ({
-    ...medical_certificates,
-    serviceProvider: service_providers?.label ?? null,
-  }));
+  return db.select().from(medicalCertificates)
+    .where(eq(medicalCertificates.medicalRecordId, recordId))
+    .orderBy(asc(medicalCertificates.startDate));
 }
 
 const RECORD_CERTIFICATE_SORT_KEYS = [
-  "type", "serviceProvider", "compensationRate", "dayCount", "startDate", "endDate", "observation",
+  "type", "startDate", "dayCount", "endDate", "compensationRate", "observation",
 ] as const;
 
 export async function listRecordMedicalCertificatesPage(recordId: number, options: GridListOptions = {}) {
@@ -37,26 +30,18 @@ export async function listRecordMedicalCertificatesPage(recordId: number, option
   const totalCount = countRow?.total ?? 0;
   const { page, pageSize, offset } = getGridPage(totalCount, options);
   const sort = isRecordCertificateSortKey(options.sort) ? options.sort : "startDate";
-  const sortColumn = sort === "serviceProvider" ? serviceProviders.label
-    : sort === "compensationRate" ? medicalCertificates.compensationRate
+  const sortColumn = sort === "compensationRate" ? medicalCertificates.compensationRate
       : sort === "dayCount" ? medicalCertificates.dayCount
         : sort === "startDate" ? medicalCertificates.startDate
           : sort === "endDate" ? medicalCertificates.endDate
             : sort === "observation" ? medicalCertificates.observation : medicalCertificates.type;
   const direction = options.sortDesc === true ? desc : asc;
-  const rows = await db.select({
-    certificate: medicalCertificates,
-    serviceProvider: serviceProviders.label,
-  }).from(medicalCertificates)
-    .leftJoin(serviceProviders, eq(medicalCertificates.serviceProviderId, serviceProviders.id))
+  const rows = await db.select().from(medicalCertificates)
     .where(eq(medicalCertificates.medicalRecordId, recordId))
     .orderBy(direction(sortColumn), asc(medicalCertificates.id))
     .limit(pageSize).offset(offset);
   return {
-    rows: rows.map(({ certificate, serviceProvider }) => ({
-      ...certificate,
-      serviceProvider: serviceProvider ?? null,
-    })),
+    rows,
     totalCount,
     page,
     pageSize,
@@ -73,12 +58,12 @@ export async function createMedicalCertificate(recordId: number, input: NewMedic
   recordId = positiveIdSchema.parse(recordId);
   const values = medicalCertificateInputSchema.parse(input);
   return db.transaction((tx) => {
+    assertMedicalRecordOpen(tx, recordId);
     const [record] = tx
       .insert(medicalCertificates)
       .values({
         medicalRecordId: recordId,
         type: values.type,
-        serviceProviderId: values.serviceProviderId,
         compensationRate: values.compensationRate,
         dayCount: values.dayCount,
         startDate: values.startDate,
@@ -98,17 +83,18 @@ export async function updateMedicalCertificate(id: number, input: MedicalCertifi
   const values = medicalCertificateInputSchema.parse(input);
   return db.transaction((tx) => {
     const [existing] = tx
-      .select({ medicalRecordId: medicalCertificates.medicalRecordId })
+      .select({ medicalRecordId: medicalCertificates.medicalRecordId, status: medicalRecords.status })
       .from(medicalCertificates)
+      .innerJoin(medicalRecords, eq(medicalCertificates.medicalRecordId, medicalRecords.id))
       .where(eq(medicalCertificates.id, id))
       .all();
     if (!existing) return null;
+    if (existing.status === "CLS") throw new Error("Closed medical records cannot be modified.");
 
     const [record] = tx
       .update(medicalCertificates)
       .set({
         type: values.type,
-        serviceProviderId: values.serviceProviderId,
         compensationRate: values.compensationRate,
         dayCount: values.dayCount,
         startDate: values.startDate,
@@ -125,9 +111,15 @@ export async function updateMedicalCertificate(id: number, input: MedicalCertifi
 
 export async function deleteMedicalCertificate(id: number) {
   id = positiveIdSchema.parse(id);
-  const [record] = await db
-    .delete(medicalCertificates)
-    .where(eq(medicalCertificates.id, id))
-    .returning();
-  return record ?? null;
+  return db.transaction((tx) => {
+    const [existing] = tx.select({
+      medicalRecordId: medicalCertificates.medicalRecordId,
+    }).from(medicalCertificates).where(eq(medicalCertificates.id, id)).all();
+    if (!existing) return null;
+    assertMedicalRecordOpen(tx, existing.medicalRecordId);
+    const [record] = tx.delete(medicalCertificates)
+      .where(eq(medicalCertificates.id, id)).returning().all();
+    if (record) touchMedicalRecord(tx, existing.medicalRecordId);
+    return record ?? null;
+  });
 }

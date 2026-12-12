@@ -219,11 +219,12 @@ export async function updateMedicalRecord(id: number, input: SetMedicalRecord) {
   input = medicalRecordUpdateSchema.parse(input);
   return db.transaction((tx) => {
     const [existing] = tx
-      .select({ policyId: medicalRecords.policyId })
+      .select({ policyId: medicalRecords.policyId, status: medicalRecords.status })
       .from(medicalRecords)
       .where(eq(medicalRecords.id, id))
       .all();
     if (!existing) return null;
+    if (existing.status === "CLS") throw new Error("Closed medical records cannot be modified.");
 
     const [policy] = tx
       .select({
@@ -282,11 +283,14 @@ export async function updateMedicalRecord(id: number, input: SetMedicalRecord) {
 
 export async function deleteMedicalRecord(id: number) {
   id = positiveIdSchema.parse(id);
-  const [record] = await db
-    .delete(medicalRecords)
-    .where(eq(medicalRecords.id, id))
-    .returning();
-  return record ?? null;
+  return db.transaction((tx) => {
+    const [existing] = tx.select({ status: medicalRecords.status })
+      .from(medicalRecords).where(eq(medicalRecords.id, id)).all();
+    if (!existing) return null;
+    if (existing.status === "CLS") throw new Error("Closed medical records cannot be modified.");
+    const [record] = tx.delete(medicalRecords).where(eq(medicalRecords.id, id)).returning().all();
+    return record ?? null;
+  });
 }
 
 function getRecordStatusLabel(status: SetMedicalRecord["status"]) {

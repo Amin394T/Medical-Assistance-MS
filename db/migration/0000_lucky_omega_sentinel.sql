@@ -153,12 +153,20 @@ CREATE TABLE `medical_certificates` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`medical_record_id` integer NOT NULL,
 	`type` text NOT NULL,
-	`service_provider_id` integer,
 	`compensation_rate` real,
 	`day_count` integer NOT NULL,
-	`start_date` integer,
-	`end_date` integer,
+	`start_date` integer NOT NULL,
+	`end_date` integer NOT NULL,
 	`observation` text,
-	FOREIGN KEY (`medical_record_id`) REFERENCES `medical_records`(`id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`service_provider_id`) REFERENCES `service_providers`(`id`) ON UPDATE no action ON DELETE no action
+	FOREIGN KEY (`medical_record_id`) REFERENCES `medical_records`(`id`) ON UPDATE no action ON DELETE no action
+);
+--> statement-breakpoint
+CREATE TABLE `medical_documents` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`medical_record_id` integer NOT NULL,
+	`type` text NOT NULL,
+	`generation_date` integer NOT NULL,
+	`uploaded` text,
+	`observation` text,
+	FOREIGN KEY (`medical_record_id`) REFERENCES `medical_records`(`id`) ON UPDATE no action ON DELETE no action
 );

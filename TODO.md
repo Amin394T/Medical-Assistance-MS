@@ -1,20 +1,27 @@
 ## REMINDER
-- user authentication
-- user actions audit ;
+- user management
+    + authentication
+    + permission
+    + actions audit ;
 - data archiving ;
 - medical coverages displayed like medical certificates ;
 - notification system :
     - expired certificates ;
     - healing + not all services settled ;
     - victim first/last name, ID number missing ;
-- scan & upload certificates ;
+    + reprise + 15 jours = alarm
+    - apres 7 jours de guerison
 - reports types
-    - fiche de declaration
-    - fiche de verification de couverture
-    - prise en charge
-    - certificats
-- trim and change case where needed
+- scan & upload certificates + documents ;
 - add import live log in delta upload screen
+
+- temporary policy
+- TRADUCTION: carte national, tye service, IPP, maladie
+- certificate service provider 
+- closed records cannot be modified 
+- test delta files
+- no initial = no invoice
+- end date infered
 
 
 ## IMPROVEMENTS

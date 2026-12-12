@@ -4,8 +4,8 @@ import { asc, count, desc, eq } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 
 import { db } from "../index";
-import { touchMedicalRecord } from "./medicalRecordAudit";
-import { invoices, invoiceSettlements, medicalRecords, services, serviceProviders, serviceTypes } from "../schemas";
+import { assertMedicalRecordOpen, touchMedicalRecord } from "./medicalRecordAudit";
+import { invoices, invoiceSettlements, services, serviceProviders, serviceTypes } from "../schemas";
 import type { Service } from "../schemas";
 import {
   serviceInputSchema,
@@ -108,21 +108,23 @@ export async function createRecordService(recordId: number, values: Record<strin
   const [type] = await db.select().from(serviceTypes).where(eq(serviceTypes.id, serviceTypeId));
   if (!type) throw new Error("Service type not found.");
   await validateProvider(serviceProviderId, type.targetProfile);
-  const [record] = await db.select({ id: medicalRecords.id }).from(medicalRecords).where(eq(medicalRecords.id, recordId));
-  if (!record) throw new Error("Medical record not found.");
-  const [created] = await db.insert(services).values({
-    medicalRecordId: recordId,
-    serviceTypeId,
-    serviceProviderId,
-    date: input.date ?? new Date(),
-    place: input.place || null,
-    observation: input.observation || null,
-    paymentAmount: input.paymentAmount ?? type.paymentAmount,
-    billingAmount: input.billingAmount ?? type.billingAmount,
-    taxRate: input.taxRate ?? type.taxRate,
-  }).returning();
-  if (created) await db.transaction((tx) => touchMedicalRecord(tx, recordId));
-  return created;
+  return db.transaction((tx) => {
+    assertMedicalRecordOpen(tx, recordId);
+    const [created] = tx.insert(services).values({
+      medicalRecordId: recordId,
+      serviceTypeId,
+      serviceProviderId,
+      date: input.date ?? new Date(),
+      place: input.place || null,
+      observation: input.observation || null,
+      paymentAmount: input.paymentAmount ?? type.paymentAmount,
+      billingAmount: input.billingAmount ?? type.billingAmount,
+      taxRate: input.taxRate ?? type.taxRate,
+    }).returning().all();
+    if (!created) throw new Error("The service could not be created.");
+    touchMedicalRecord(tx, recordId);
+    return created;
+  });
 }
 
 export async function updateService(id: number, input: ServiceUpdate) {
@@ -133,29 +135,37 @@ export async function updateService(id: number, input: ServiceUpdate) {
   const [type] = await db.select().from(serviceTypes).where(eq(serviceTypes.id, values.serviceTypeId));
   if (!type) throw new Error("Service type not found.");
   await validateProvider(values.serviceProviderId, type.targetProfile);
-  const [updated] = await db.update(services).set({
-    serviceTypeId: values.serviceTypeId,
-    serviceProviderId: values.serviceProviderId,
-    date: values.date,
-    place: values.place,
-    observation: values.observation,
-    paymentAmount: values.paymentAmount,
-    billingAmount: values.billingAmount,
-    taxRate: values.taxRate,
-  }).where(eq(services.id, id)).returning();
-  if (updated) await db.transaction((tx) => touchMedicalRecord(tx, existing.medicalRecordId));
-  return updated ?? null;
+  return db.transaction((tx) => {
+    const [existing] = tx.select().from(services).where(eq(services.id, id)).all();
+    if (!existing) return null;
+    assertMedicalRecordOpen(tx, existing.medicalRecordId);
+    const [updated] = tx.update(services).set({
+      serviceTypeId: values.serviceTypeId,
+      serviceProviderId: values.serviceProviderId,
+      date: values.date,
+      place: values.place,
+      observation: values.observation,
+      paymentAmount: values.paymentAmount,
+      billingAmount: values.billingAmount,
+      taxRate: values.taxRate,
+    }).where(eq(services.id, id)).returning().all();
+    if (updated) touchMedicalRecord(tx, existing.medicalRecordId);
+    return updated ?? null;
+  });
 }
 
 export async function deleteService(id: number) {
   id = positiveIdSchema.parse(id);
-  const [existing] = await db.select().from(services).where(eq(services.id, id));
-  if (!existing) return null;
-  if (existing.invoiceId !== null) throw new Error("Remove the service from its invoice before deleting it.");
-  if (existing.settlementId !== null) throw new Error("Remove the service from its settlement before deleting it.");
-  const [deleted] = await db.delete(services).where(eq(services.id, id)).returning();
-  if (deleted) await db.transaction((tx) => touchMedicalRecord(tx, existing.medicalRecordId));
-  return deleted ?? null;
+  return db.transaction((tx) => {
+    const [existing] = tx.select().from(services).where(eq(services.id, id)).all();
+    if (!existing) return null;
+    assertMedicalRecordOpen(tx, existing.medicalRecordId);
+    if (existing.invoiceId !== null) throw new Error("Remove the service from its invoice before deleting it.");
+    if (existing.settlementId !== null) throw new Error("Remove the service from its settlement before deleting it.");
+    const [deleted] = tx.delete(services).where(eq(services.id, id)).returning().all();
+    if (deleted) touchMedicalRecord(tx, existing.medicalRecordId);
+    return deleted ?? null;
+  });
 }
 
 async function validateProvider(id: number, profile: string) {

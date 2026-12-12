@@ -16,15 +16,17 @@ type MedicalRecordEditFormProps = {
   jobs: string[];
   accidentCauses: string[];
   regulatoryDoctors: string[];
+  readOnly: boolean;
 };
 
-export function MedicalRecordEditForm({ record, jobs, accidentCauses, regulatoryDoctors }: MedicalRecordEditFormProps) {
+export function MedicalRecordEditForm({ record, jobs, accidentCauses, regulatoryDoctors, readOnly }: MedicalRecordEditFormProps) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
   return (
     <form className="mb-6 space-y-6" onSubmit={async (event) => {
       event.preventDefault();
+      if (readOnly) return;
       const form = event.currentTarget;
       const scrollContainer = form.closest("main");
       setPending(true);
@@ -68,6 +70,7 @@ export function MedicalRecordEditForm({ record, jobs, accidentCauses, regulatory
         setPending(false);
       }
     }}>
+      <fieldset disabled={readOnly} className="space-y-6">
       <Section title="01 / Client Data">
         <div className="grid gap-5 md:grid-cols-3">
           <ReadOnly label="Insurance Policy" value={record.policyNumber} />
@@ -121,10 +124,11 @@ export function MedicalRecordEditForm({ record, jobs, accidentCauses, regulatory
         <div className="space-y-1 text-xs text-slate-500">
           <p>Modified by <b>{record.lastUpdater}</b> at <b>{formatDateTime(record.lastUpdated)}</b></p>
         </div>
-        <button type="submit" disabled={pending} className="rounded-lg bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-slate-300">
+        {!readOnly ? <button type="submit" disabled={pending} className="rounded-lg bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-slate-300">
           {pending ? "Saving..." : "Save Changes"}
-        </button>
+        </button> : <p className="text-sm font-semibold text-slate-500">This record is closed and cannot be modified.</p>}
       </div>
+      </fieldset>
     </form>
   );
 }

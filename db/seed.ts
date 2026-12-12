@@ -9,6 +9,7 @@ import {
   invoiceCollections,
   invoiceSettlements,
   medicalCertificates,
+  medicalDocuments,
   medicalRecords,
   services,
   serviceProviders,
@@ -51,6 +52,7 @@ function roundAmount(amount: number) {
 
 const counts = db.transaction((tx) => {
   tx.delete(services).run();
+  tx.delete(medicalDocuments).run();
   tx.delete(medicalCertificates).run();
   tx.delete(invoices).run();
   tx.delete(invoiceSettlements).run();
@@ -400,8 +402,7 @@ const counts = db.transaction((tx) => {
       .run();
   }
 
-  const doctors = serviceProviderSeeds.filter((provider) => provider.profile === "Médecin");
-  const certificateTypes = ["INIT", "PROL", "AGGR", "RECO", "WORK", "RELA"] as const;
+  const certificateTypes = ["INIT", "PROL", "AGGR", "ABLA", "RECO", "WORK", "RELA"] as const;
   const certificateObservations = [
     "Certificat initial établi après examen médical.",
     "Prolongation prescrite à la suite du contrôle clinique.",
@@ -410,35 +411,71 @@ const counts = db.transaction((tx) => {
     "Reprise du travail autorisée avec aménagement temporaire.",
     "Rechute constatée et prise en charge renouvelée.",
   ];
+  let certificateIndex = 0;
   const certificateSpecs = recordSeeds.flatMap((record, index) => {
     if (record.status === "RJC" || record.status === "ABN") return [];
+    const primaryType = certificateTypes[certificateIndex % certificateTypes.length];
+    certificateIndex += 1;
+    if (!primaryType) throw new Error("Type de certificat médical manquant.");
     const recordId = getId(
       recordIds,
       String(medicalRecordReference(at(record.daysAgo, 8))),
       "dossier médical",
     );
-    const doctor = doctors[index % doctors.length];
-    if (!doctor) throw new Error("Aucun médecin disponible pour les certificats.");
     const makeCertificate = (offset: number, type: typeof certificateTypes[number]) => {
       const dayCount = 3 + ((index + offset) % 8);
+      const startDate = at(record.daysAgo - offset, 9);
+      const endDate = new Date(startDate);
+      endDate.setDate(endDate.getDate() + dayCount);
       return {
         medicalRecordId: recordId,
         type,
-        serviceProviderId: getId(serviceProviderIds, doctor.label, "médecin"),
         compensationRate: [80, 90, 100][(index + offset) % 3] ?? 100,
         dayCount,
-        startDate: at(record.daysAgo - offset, 9),
-        endDate: at(record.daysAgo - offset - dayCount, 9),
+        startDate,
+        endDate,
         observation: certificateObservations[(index + offset) % certificateObservations.length],
       };
     };
-    const primaryType = certificateTypes[index % certificateTypes.length];
-    if (!primaryType) throw new Error("Type de certificat médical manquant.");
     const certificates = [makeCertificate(0, primaryType)];
     if (index % 3 === 0) certificates.push(makeCertificate(2, "PROL"));
     return certificates;
   });
   tx.insert(medicalCertificates).values(certificateSpecs).run();
+
+  const documentSpecs = recordSeeds.flatMap((record, index) => {
+    const medicalRecordId = getId(
+      recordIds,
+      String(medicalRecordReference(at(record.daysAgo, 8))),
+      "dossier médical",
+    );
+    const reference = medicalRecordReference(at(record.daysAgo, 8));
+    const generationDate = at(Math.max(0, record.daysAgo - 1), 10);
+    const closingType: "CLOS" | "VERI" | "OPEN" | "COVE" = record.status === "CLS"
+      ? "CLOS"
+      : record.accidentType === "VP"
+        ? "VERI"
+        : record.status === "PRG"
+          ? "OPEN"
+          : "COVE";
+    return [
+      {
+        medicalRecordId,
+        type: "FILE" as const,
+        generationDate,
+        uploaded: `record-${reference}.pdf`,
+        observation: "Dossier médical archivé.",
+      },
+      {
+        medicalRecordId,
+        type: closingType,
+        generationDate: at(Math.max(0, record.daysAgo - 2), 11),
+        uploaded: `${closingType.toLowerCase()}-${reference}.pdf`,
+        observation: index % 2 === 0 ? "Document transmis au dossier." : null,
+      },
+    ];
+  });
+  tx.insert(medicalDocuments).values(documentSpecs).run();
 
   return {
     insuranceProviders: providerIds.size,
@@ -456,6 +493,7 @@ const counts = db.transaction((tx) => {
     invoiceCollections: collectionRows.length,
     invoiceSettlements: settlementRows.length,
     medicalCertificates: certificateSpecs.length,
+    medicalDocuments: documentSpecs.length,
   };
 });
 

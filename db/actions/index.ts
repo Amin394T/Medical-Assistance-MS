@@ -9,3 +9,4 @@ export * from "./serviceTypes";
 export * from "./medicalRecords";
 export * from "./services";
 export * from "./medicalCertificates";
+export * from "./medicalDocuments";
