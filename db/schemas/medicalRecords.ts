@@ -5,7 +5,7 @@ import { insurancePolicies } from "./insurancePolicies";
 export const medicalRecords = sqliteTable("medical_records", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   reference: integer("reference").notNull().unique(),
-  policyId: integer("policy_id").notNull().references(() => insurancePolicies.id),
+  policyId: integer("policy_id").references(() => insurancePolicies.id),
   reportingDate: integer("reporting_date", { mode: "timestamp" }).notNull(),
   reporterName: text("reporter_name"),
   reporterPhone: text("reporter_phone"),
@@ -20,7 +20,7 @@ export const medicalRecords = sqliteTable("medical_records", {
   victimNationalId: text("victim_national_id"),
   victimJob: text("victim_job"),
   status: text("status", { enum: ["PRG", "RJC", "DSP", "CLS", "ABN"] }).notNull(),
-  statusReason: text("status_reason", { enum: ["SPD", "TRM", "LMT"] }),
+  statusReason: text("status_reason", { enum: ["SPD", "TRM", "LMT", "MSN"] }),
   regulatoryDoctor: text("regulatory_doctor"),
   manager: text("manager").notNull(),
   observation: text("observation"),
@@ -31,7 +31,7 @@ export const medicalRecords = sqliteTable("medical_records", {
 export type MedicalRecord = typeof medicalRecords.$inferSelect;
 
 export type NewMedicalRecord = {
-  policyId: number;
+  policyId: number | null;
   reportingDate: Date;
   reporterName: string | null;
   reporterPhone: string | null;
@@ -48,6 +48,7 @@ export type NewMedicalRecord = {
 };
 
 export type SetMedicalRecord = {
+  policyId: number | null;
   reportingDate: Date;
   reporterName: string | null;
   reporterPhone: string | null;
@@ -62,7 +63,7 @@ export type SetMedicalRecord = {
   victimNationalId: string | null;
   victimJob: string | null;
   status: "PRG" | "RJC" | "DSP" | "CLS" | "ABN";
-  statusReason: "SPD" | "TRM" | "LMT" | null;
+  statusReason: "SPD" | "TRM" | "LMT" | "MSN" | null;
   regulatoryDoctor: string | null;
   observation: string | null;
 };

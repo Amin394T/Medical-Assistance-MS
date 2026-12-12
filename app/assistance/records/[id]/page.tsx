@@ -6,6 +6,7 @@ import { listRecordMedicalDocumentsPage } from "@/db/actions/medicalDocuments";
 import { listRecordServicesPage } from "@/db/actions/services";
 import { listServiceProviders } from "@/db/actions/serviceProviders";
 import { listServiceTypes } from "@/db/actions/serviceTypes";
+import { listInsurancePolicies } from "@/db/actions/insurancePolicies";
 import { MedicalRecordEditForm } from "./medical-record-edit-form";
 import { MedicalRecordDetailsTables } from "./medical-record-details-tables";
 import { PageHeader } from "@/app/_components/page-header";
@@ -20,7 +21,7 @@ export default async function MedicalRecordDetailsPage({ params }: {
 	const recordId = Number(id);
 	if (!Number.isInteger(recordId) || recordId < 1) return <Message message="Record not found." />;
 
-	const [record, services, certificates, documents, providers, serviceTypes, jobs, accidentCauses] = await Promise.all([
+	const [record, services, certificates, documents, providers, serviceTypes, jobs, accidentCauses, policies] = await Promise.all([
 		getMedicalRecord(recordId),
 		listRecordServicesPage(recordId),
 		listRecordMedicalCertificatesPage(recordId),
@@ -29,6 +30,7 @@ export default async function MedicalRecordDetailsPage({ params }: {
 		listServiceTypes(),
 		listJobs(),
 		listAccidentCauses(),
+		listInsurancePolicies(),
 	]);
 	if (!record) return <Message message="Record Not Found." />;
 
@@ -40,6 +42,7 @@ export default async function MedicalRecordDetailsPage({ params }: {
 
 				<MedicalRecordEditForm
 					record={record}
+					policies={policies.map(({ id, policyNumber, clientCompany }) => ({ id, policyNumber, clientCompany }))}
 					jobs={jobs.filter((job): job is string => job !== null)}
 					accidentCauses={accidentCauses.filter((cause): cause is string => cause !== null)}
 					regulatoryDoctors={providers.filter((provider) => provider.profile.trim().toLowerCase() === "regulatory doctor").map((provider) => provider.label)}

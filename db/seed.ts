@@ -275,8 +275,52 @@ const counts = db.transaction((tx) => {
     }),
   ).returning().all();
 
+  const certificateTypes = ["INIT", "PROL", "AGGR", "ABLA", "RECO", "WORK", "RELA"] as const;
+  const certificateObservations = [
+    "Certificat initial établi après examen médical.",
+    "Prolongation prescrite à la suite du contrôle clinique.",
+    "État de santé aggravé ; suivi médical recommandé.",
+    "Certificat de guérison transmis au dossier.",
+    "Reprise du travail autorisée avec aménagement temporaire.",
+    "Rechute constatée et prise en charge renouvelée.",
+  ];
+  let certificateIndex = 0;
+  const certificateSpecs = recordSeeds.flatMap((record, index) => {
+    if (record.status === "RJC" || record.status === "ABN") return [];
+    const primaryType = certificateTypes[certificateIndex % certificateTypes.length];
+    certificateIndex += 1;
+    if (!primaryType) throw new Error("Type de certificat médical manquant.");
+    const recordId = getId(
+      recordIds,
+      String(medicalRecordReference(at(record.daysAgo, 8))),
+      "dossier médical",
+    );
+    const makeCertificate = (offset: number, type: typeof certificateTypes[number]) => {
+      const dayCount = 3 + ((index + offset) % 8);
+      const startDate = at(record.daysAgo - offset, 9);
+      const endDate = new Date(startDate);
+      endDate.setDate(endDate.getDate() + dayCount);
+      return {
+        medicalRecordId: recordId,
+        type,
+        compensationRate: [80, 90, 100][(index + offset) % 3] ?? 100,
+        dayCount,
+        startDate,
+        endDate,
+        observation: certificateObservations[(index + offset) % certificateObservations.length],
+      };
+    };
+    const certificates = [makeCertificate(0, primaryType)];
+    if (index % 3 === 0) certificates.push(makeCertificate(2, "PROL"));
+    return certificates;
+  });
+  tx.insert(medicalCertificates).values(certificateSpecs).run();
+  const certificateRecordIds = new Set(certificateSpecs.map(({ medicalRecordId }) => medicalRecordId));
+
   const invoiceableRecords = recordSeeds.filter(
-    (record) => record.services.length > 0 && record.status !== "RJC" && record.status !== "ABN",
+    (record) => record.services.length > 0 && certificateRecordIds.has(
+      getId(recordIds, String(medicalRecordReference(at(record.daysAgo, 8))), "dossier médical"),
+    ),
   );
   const invoiceSpecs = invoiceableRecords.map((record, index) => {
     const medicalRecordId = getId(
@@ -402,75 +446,31 @@ const counts = db.transaction((tx) => {
       .run();
   }
 
-  const certificateTypes = ["INIT", "PROL", "AGGR", "ABLA", "RECO", "WORK", "RELA"] as const;
-  const certificateObservations = [
-    "Certificat initial établi après examen médical.",
-    "Prolongation prescrite à la suite du contrôle clinique.",
-    "État de santé aggravé ; suivi médical recommandé.",
-    "Certificat de guérison transmis au dossier.",
-    "Reprise du travail autorisée avec aménagement temporaire.",
-    "Rechute constatée et prise en charge renouvelée.",
-  ];
-  let certificateIndex = 0;
-  const certificateSpecs = recordSeeds.flatMap((record, index) => {
-    if (record.status === "RJC" || record.status === "ABN") return [];
-    const primaryType = certificateTypes[certificateIndex % certificateTypes.length];
-    certificateIndex += 1;
-    if (!primaryType) throw new Error("Type de certificat médical manquant.");
-    const recordId = getId(
-      recordIds,
-      String(medicalRecordReference(at(record.daysAgo, 8))),
-      "dossier médical",
-    );
-    const makeCertificate = (offset: number, type: typeof certificateTypes[number]) => {
-      const dayCount = 3 + ((index + offset) % 8);
-      const startDate = at(record.daysAgo - offset, 9);
-      const endDate = new Date(startDate);
-      endDate.setDate(endDate.getDate() + dayCount);
-      return {
-        medicalRecordId: recordId,
-        type,
-        compensationRate: [80, 90, 100][(index + offset) % 3] ?? 100,
-        dayCount,
-        startDate,
-        endDate,
-        observation: certificateObservations[(index + offset) % certificateObservations.length],
-      };
-    };
-    const certificates = [makeCertificate(0, primaryType)];
-    if (index % 3 === 0) certificates.push(makeCertificate(2, "PROL"));
-    return certificates;
-  });
-  tx.insert(medicalCertificates).values(certificateSpecs).run();
-
   const documentSpecs = recordSeeds.flatMap((record, index) => {
     const medicalRecordId = getId(
       recordIds,
       String(medicalRecordReference(at(record.daysAgo, 8))),
       "dossier médical",
     );
-    const reference = medicalRecordReference(at(record.daysAgo, 8));
     const generationDate = at(Math.max(0, record.daysAgo - 1), 10);
-    const closingType: "CLOS" | "VERI" | "OPEN" | "COVE" = record.status === "CLS"
-      ? "CLOS"
+    const additionalType: "CLOT" | "VERI" | "OUVE" | "PEC" = record.status === "CLS"
+      ? "CLOT"
       : record.accidentType === "VP"
         ? "VERI"
         : record.status === "PRG"
-          ? "OPEN"
-          : "COVE";
+          ? "OUVE"
+          : "PEC";
     return [
       {
         medicalRecordId,
-        type: "FILE" as const,
+        type: "DECL" as const,
         generationDate,
-        uploaded: `record-${reference}.pdf`,
         observation: "Dossier médical archivé.",
       },
       {
         medicalRecordId,
-        type: closingType,
+        type: additionalType,
         generationDate: at(Math.max(0, record.daysAgo - 2), 11),
-        uploaded: `${closingType.toLowerCase()}-${reference}.pdf`,
         observation: index % 2 === 0 ? "Document transmis au dossier." : null,
       },
     ];

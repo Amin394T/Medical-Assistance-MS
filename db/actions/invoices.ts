@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, count, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 
 import { db } from "../index";
 import {
@@ -9,10 +9,12 @@ import {
   insuranceProviders,
   invoiceCollections,
   medicalRecords,
+  medicalCertificates,
   services,
   serviceProviders,
   serviceTypes,
 } from "../schemas";
+import { ensureInvoiceFilePath } from "../library/generated-file-paths";
 import {
   invoiceCreateInputSchema,
   invoiceServiceIdsSchema,
@@ -44,7 +46,7 @@ export async function listInvoices() {
   return rows.map((row) => ({ ...row, collected: Boolean(row.collected) }));
 }
 
-const INVOICE_SORT_KEYS = ["reference", "record", "issueDate", "totalAmount", "collection"] as const;
+const INVOICE_SORT_KEYS = ["reference", "record", "issueDate", "totalAmount", "collection", "file"] as const;
 
 export async function listInvoicesPage(options: GridListOptions = {}) {
   options = gridListOptionsSchema.parse(options);
@@ -74,7 +76,8 @@ export async function listInvoicesPage(options: GridListOptions = {}) {
   const sortColumn = sort === "reference" ? invoices.reference
     : sort === "record" ? medicalRecords.reference
       : sort === "totalAmount" ? invoices.totalAmount
-        : sort === "collection" ? invoiceCollections.collected : invoices.issueDate;
+        : sort === "collection" ? invoiceCollections.collected
+          : sort === "file" ? invoices.id : invoices.issueDate;
   const rows = await db.select({
     id: invoices.id,
     reference: invoices.reference,
@@ -86,6 +89,7 @@ export async function listInvoicesPage(options: GridListOptions = {}) {
     collectionId: invoices.collectionId,
     collectionReference: invoiceCollections.reference,
     collected: invoiceCollections.collected,
+    filePath: invoices.filePath,
   })
     .from(invoices)
     .innerJoin(medicalRecords, eq(invoices.medicalRecordId, medicalRecords.id))
@@ -93,8 +97,15 @@ export async function listInvoicesPage(options: GridListOptions = {}) {
     .where(condition)
     .orderBy(options.sortDesc === false ? asc(sortColumn) : desc(sortColumn), asc(invoices.id))
     .limit(pageSize).offset(offset);
+  const rowsWithFilenames = await Promise.all(rows.map(async ({ filePath, ...row }) => {
+    const storedPath = filePath ?? await ensureInvoiceFilePath(row.id);
+    if (!storedPath) throw new Error("The invoice file could not be found.");
+    const fileName = storedPath.split("/").at(-1);
+    if (!fileName) throw new Error("The invoice filename is invalid.");
+    return { ...row, fileName, collected: Boolean(row.collected) };
+  }));
   return {
-    rows: rows.map((row) => ({ ...row, collected: Boolean(row.collected) })),
+    rows: rowsWithFilenames,
     totalCount,
     page,
     pageSize,
@@ -187,7 +198,12 @@ export async function listInvoiceCreationRecords() {
     type: medicalRecords.accidentType,
     victimFirstName: medicalRecords.victimFirstName,
     victimLastName: medicalRecords.victimLastName,
-  }).from(medicalRecords).orderBy(desc(medicalRecords.accidentDate));
+  }).from(medicalRecords)
+    .where(and(
+      isNotNull(medicalRecords.policyId),
+      inArray(medicalRecords.id, db.select({ medicalRecordId: medicalCertificates.medicalRecordId }).from(medicalCertificates)),
+    ))
+    .orderBy(desc(medicalRecords.accidentDate));
 }
 
 export async function listUninvoicedServices(recordId: number) {
@@ -248,12 +264,24 @@ export async function createInvoice(
     taxRate: roundCurrency(service.taxRate),
   }));
 
-  return db.transaction((tx) => {
+  const { invoice, originalServiceValues } = db.transaction((tx) => {
+    const [record] = tx.select({ policyId: medicalRecords.policyId }).from(medicalRecords)
+      .where(eq(medicalRecords.id, medicalRecordId)).all();
+    if (!record) throw new Error("Medical record not found.");
+    if (record.policyId === null) throw new Error("An insurance policy is required before billing this medical record.");
+
+    const [certificate] = tx.select({ id: medicalCertificates.id }).from(medicalCertificates)
+      .where(eq(medicalCertificates.medicalRecordId, medicalRecordId)).limit(1).all();
+    if (!certificate) throw new Error("Medical record must have at least one certificate before it can be billed.");
+
     const ids = medicalServices.map(({ id }) => id);
     const existing = tx.select({
       id: services.id,
       recordId: services.medicalRecordId,
       invoiceId: services.invoiceId,
+      paymentAmount: services.paymentAmount,
+      billingAmount: services.billingAmount,
+      taxRate: services.taxRate,
     }).from(services).where(inArray(services.id, ids)).all();
     if (existing.length !== medicalServices.length) throw new Error("One or more selected services were not found.");
     if (existing.some((service) => service.recordId !== medicalRecordId || service.invoiceId !== null)) {
@@ -281,8 +309,25 @@ export async function createInvoice(
     const [invoice] = tx.insert(invoices).values({ medicalRecordId, reference, issueDate, totalAmount }).returning().all();
     if (!invoice) throw new Error("The invoice could not be created.");
     tx.update(services).set({ invoiceId: invoice.id }).where(inArray(services.id, ids)).run();
-    return invoice;
+    return { invoice, originalServiceValues: existing };
   });
+  try {
+    await ensureInvoiceFilePath(invoice.id);
+    return invoice;
+  } catch (error) {
+    db.transaction((tx) => {
+      for (const service of originalServiceValues) {
+        tx.update(services).set({
+          invoiceId: null,
+          paymentAmount: service.paymentAmount,
+          billingAmount: service.billingAmount,
+          taxRate: service.taxRate,
+        }).where(eq(services.id, service.id)).run();
+      }
+      tx.delete(invoices).where(eq(invoices.id, invoice.id)).run();
+    });
+    throw error;
+  }
 }
 
 export async function createInvoicesForServices(serviceIds: number[]) {

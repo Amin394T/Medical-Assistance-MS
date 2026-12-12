@@ -85,6 +85,7 @@ export function InvoiceCreationForm({ records }: { records: RecordOption[] }) {
           <label className="relative block w-full max-w-sm">
             <span className="mb-2 block text-sm font-semibold text-slate-700">Medical Record</span>
             <input value={query} onChange={(event) => { setQuery(event.target.value); setSelectedRecord(null); setServices([]); }} placeholder="Search record reference or victim" className="h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100" />
+            {!records.length ? <span className="mt-2 block text-sm text-slate-500">No records with both an insurance policy and a certificate are available for billing.</span> : null}
             {isOptionsOpen ? <div id="invoice-record-options" className="absolute inset-x-0 top-full z-20 max-h-56 overflow-y-auto border border-slate-200 bg-white shadow-lg">
             {matches.length ? matches.map((record) => <button key={record.id} type="button" onClick={() => void selectRecord(record)} className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm hover:bg-teal-50">
               <span className="font-semibold">{formatMedicalRecordReference(record.type, record.reference)}</span>

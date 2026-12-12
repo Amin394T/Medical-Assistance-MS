@@ -42,6 +42,8 @@ next-env.d.ts
 
 # database
 /db/*.db
+/db/documents/
+/db/migration/
 
 # VS Code
 /.vscode/

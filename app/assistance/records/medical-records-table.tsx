@@ -38,9 +38,9 @@ const columnHelper = createColumnHelper<typeof features, MedicalRecordListItem>(
 
 const columns = columnHelper.columns([
   columnHelper.accessor("reference", { header: "Reference", cell: ({ row, getValue }) => <Link href={`/assistance/records/${row.original.id}`} className="font-semibold text-teal-800 hover:underline">{formatMedicalRecordReference(row.original.type, getValue())}</Link> }),
-  columnHelper.accessor("policy", { header: "Policy Number" }),
-  columnHelper.accessor("clientCompany", { header: "Client Company" }),
-  columnHelper.accessor("insuranceCompany", { header: "Insurance Company" }),
+  columnHelper.accessor("policy", { header: "Policy Number", cell: ({ getValue }) => getValue() ?? "—" }),
+  columnHelper.accessor("clientCompany", { header: "Client Company", cell: ({ getValue }) => getValue() ?? "—" }),
+  columnHelper.accessor("insuranceCompany", { header: "Insurance Company", cell: ({ getValue }) => getValue() ?? "—" }),
   columnHelper.accessor("victimName", { header: "Victim Name", cell: ({ getValue }) => <span className="text-slate-800">{getValue()}</span> }),
   columnHelper.accessor("victimNationalId", { header: "Victim National ID" }),
   columnHelper.accessor("accidentDate", { header: "Accident Date", sortFn: "datetime", cell: ({ getValue }) => formatDateTime(getValue()) }),

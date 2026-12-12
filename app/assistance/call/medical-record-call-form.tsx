@@ -83,7 +83,7 @@ export function MedicalRecordCallForm({ policies, jobs, accidentCauses, displayR
       try {
         const record = await createMedicalRecord({
           accidentType: value.type,
-          policyId: Number(value.policyId),
+          policyId: value.policyId ? Number(value.policyId) : null,
           reportingDate: new Date(value.reportingDate),
           reporterName: value.reporterName || null,
           reporterPhone: value.reporterPhone || null,
@@ -121,8 +121,8 @@ export function MedicalRecordCallForm({ policies, jobs, accidentCauses, displayR
               <form.Subscribe selector={(state) => state.values.policyId} children={(policyId) => {
                 const selectedPolicy = getSelectedPolicy(policyId, policies);
                 return <>
-                  <ReadOnlyField label="Client Company" value={selectedPolicy?.clientCompanyLabel ?? "Select an insurance policy"} />
-                  <ReadOnlyField label="Insurance Provider" value={selectedPolicy?.insuranceCompanyLabel ?? "Select an insurance policy"} />
+                  <ReadOnlyField label="Client Company" value={selectedPolicy?.clientCompanyLabel ?? "No policy selected"} />
+                  <ReadOnlyField label="Insurance Provider" value={selectedPolicy?.insuranceCompanyLabel ?? "No policy selected"} />
                 </>;
               }} />
               <Field form={form as unknown as FormRenderer} name="reportingDate" label="Reporting Date" required type="datetime-local" />
@@ -174,7 +174,32 @@ function PolicyPicker({ field, policies }: { field: RenderableField; policies: P
   const [isOpen, setIsOpen] = useState(false);
   const matches = policies.filter((policy) => `${policy.policyNumber} ${policy.clientCompanyLabel}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 8);
 
-  return <label className="block"><span className="mb-2 block text-sm font-semibold text-slate-700">Insurance Policy<span className="ml-1 text-teal-700">*</span></span><input value={query} onBlur={field.handleBlur} onFocus={() => setIsOpen(true)} onClick={() => setIsOpen(true)} onChange={(event) => { setQuery(event.target.value); setIsOpen(true); field.handleChange(""); }} className={inputClass} placeholder="Search policy number or client" />{isOpen && query.trim() ? <div id="policy-picker-options" className="mt-1 max-h-56 overflow-y-auto border border-slate-200 bg-white shadow-lg">{matches.length ? matches.map((policy) => <button key={policy.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { field.handleChange(String(policy.id)); setQuery(policy.policyNumber); setIsOpen(false); }} className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm hover:bg-teal-50"><span className="block font-semibold text-slate-900">{policy.policyNumber}</span>  <span className="block text-xs text-slate-500">{policy.clientCompanyLabel}</span></button>) : <p className="px-3 py-2 text-sm text-slate-500">No matching policies.</p>}</div> : null}{field.state.meta.errors[0] ? <span className="mt-1 block text-xs text-rose-600">{String(field.state.meta.errors[0])}</span> : null}</label>;}
+  return (
+    <label className="block">
+      <span className="mb-2 block text-sm font-semibold text-slate-700">Insurance Policy</span>
+      <div className="flex gap-2">
+        <input
+          value={query}
+          onBlur={field.handleBlur}
+          onFocus={() => setIsOpen(true)}
+          onClick={() => setIsOpen(true)}
+          onChange={(event) => { setQuery(event.target.value); setIsOpen(true); field.handleChange(""); }}
+          className={inputClass}
+          placeholder="Search policy number or client (optional)"
+        />
+        {selectedPolicy ? <button
+          type="button"
+          onClick={() => { field.handleChange(""); setQuery(""); setIsOpen(false); }}
+          className="shrink-0 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:border-teal-300 hover:text-teal-700"
+        >Clear</button> : null}
+      </div>
+      {isOpen && query.trim() ? <div id="policy-picker-options" className="mt-1 max-h-56 overflow-y-auto border border-slate-200 bg-white shadow-lg">
+        {matches.length ? matches.map((policy) => <button key={policy.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { field.handleChange(String(policy.id)); setQuery(policy.policyNumber); setIsOpen(false); }} className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm hover:bg-teal-50"><span className="block font-semibold text-slate-900">{policy.policyNumber}</span>  <span className="block text-xs text-slate-500">{policy.clientCompanyLabel}</span></button>) : <p className="px-3 py-2 text-sm text-slate-500">No matching policies.</p>}
+      </div> : null}
+      {field.state.meta.errors[0] ? <span className="mt-1 block text-xs text-rose-600">{String(field.state.meta.errors[0])}</span> : null}
+    </label>
+  );
+}
 
 function getSelectedPolicy(policyId: string, policies: PolicyOption[]) {
   return policies.find((policy) => policy.id === Number(policyId));

@@ -3,25 +3,15 @@
     + authentication
     + permission
     + actions audit ;
-- data archiving ;
-- medical coverages displayed like medical certificates ;
-- notification system :
-    - expired certificates ;
+- notification system, evaluated right after user login :
     - healing + not all services settled ;
-    - victim first/last name, ID number missing ;
-    + reprise + 15 jours = alarm
-    - apres 7 jours de guerison
-- reports types
-- scan & upload certificates + documents ;
-- add import live log in delta upload screen
-
-- temporary policy
-- TRADUCTION: carte national, tye service, IPP, maladie
-- certificate service provider 
-- closed records cannot be modified 
-- test delta files
-- no initial = no invoice
-- end date infered
+    - insurance policy missing in record ;
+    - victim first/last name or ID number missing in record ;
+    - expired certificates if they have day count ;
+    + after 15 days of return certificate ;
+    - after 7 days of healign cetificate start date ;
+- data archiving ;
+- TRADUCTION: carte national, type service, IPP, maladie, delta columns ;
 
 
 ## IMPROVEMENTS
@@ -35,3 +25,4 @@
     + incoming from insurance companies ;
 - AI assistant ;
 - geo-location matching between service providers and accident place ;
+- import live log in delta upload screen ;

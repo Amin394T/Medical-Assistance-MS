@@ -40,7 +40,7 @@
 - medical service billing:
     + batch of physical files is periodically provided to the billing manager ;
     + costs for services are added to each medical record ;
-    + invoices are generated and printed for each record, including newly billed services ;
+    + invoices are generated and printed for each record including non-billed services, if a certificate exists ;
     + medical record creation fee is added if it's the first record invoice ;
     + invoices are sent to concerned insurance providers ;
     + outgoing invoices payments are then collected.
@@ -55,7 +55,7 @@
 - emergency call :
     + domain: record management ;
     + content type: form for medical record, used for creation ;
-    + displayed fields: only client data, accident data, victim data (as set out in DATA STRUCTURE), no status data, insurance policy drop-down list is searchable by policy number and client company ;
+    + displayed fields: only client data, accident data, victim data (as set out in DATA STRUCTURE), no status data, optional insurance policy drop-down list is searchable by policy number and client company ;
     + behavior: creation should redirect to the record details screen ;
 
 - medical records :
@@ -74,9 +74,9 @@
     + displayed fields / columns:
         1. for medical record: all, reference is displayed as the header title, last updater and last updated displayed inline under the form as "Modified by ... at ..." ;
         2. for services: all except record, payment amount, billing amount, and tax rate, service type drop-down list is searchable by type and profile ;
-        3. for medical certificates: all except record, ordered by type, start date, day count, end date, compensation rate, and observation ;
-        4. for medical documents: all except record, ordered by type, generation date, uploaded, and observation ;
-    + behavior: update should scroll the page to the top, without any redirect; closed records are read-only ;
+        3. for medical certificates: all except record ;
+        4. for medical documents: all except record ;
+    + behavior: update should scroll the page to the top, without any redirect; closed records are read-only; a policy may be assigned to a record created without one, but an assigned policy cannot be changed or removed ;
     
 - client policies :
     + domain: issurance management ;
@@ -169,7 +169,7 @@
 - medical record :
     // 1. client data:
     + reference: required, read-only, unique, defaults to (accident date YYMMDD + daily 2-digits sequence) ;
-    + insurance policy: required, selectable (display "policy number") ;
+    + insurance policy: selectable (display "policy number"), optional ;
     + client company: UI-only (inferred from selected insurance policy) ;
     + insurance provider: UI-only (inferred from selected insurance policy) ;
     + reporting date: required, date-time, defaults to NOW ;
@@ -191,8 +191,8 @@
     + victim job ;
 
     // 4. status data:
-    + status: required, list (in progress - PRG, disputed - DSP, rejected - RJC, closed - CLS, abandoned - ABN), defaults to (if policy is not valid or is of nominative type but victim is not in the employees list, then "RJC", esle "PRG") ;
-    + status reason: list (policy suspended - SPD, policy terminated - TRM, coverage limited - LMT), defaults to (depends on the policy status or if it's nominative the victim's absence from the employees list) ;
+    + status: required, list (in progress - PRG, disputed - DSP, rejected - RJC, closed - CLS, abandoned - ABN), defaults to (if no policy is selected, then "RJC"; if policy is not valid or is of nominative type but victim is not in the employees list, then "RJC"; otherwise "PRG") ;
+    + status reason: list (policy suspended - SPD, policy terminated - TRM, coverage limited - LMT, missing policy - MSN), defaults to (missing policy if no policy is selected; otherwise depends on the policy status or if it's nominative the victim's absence from the employees list) ;
     + regulatory doctor ;
     + manager: required, read-only, defaults to USER ;
     + observation ;
@@ -207,13 +207,14 @@
     + start date: date, required ;
     + end date: required, date, read-only, defaults to "start date" + "day count" ;
     + observation ;
+    + file : defaults to ("CERT" + record's reference + type, spearated by dashes) ;
 
 - medical documents :
     + record: required, selectable (from medical records), hidden ;
-    + type: required, list (record file - FILE, coverage - COVE, verification - VERI, closing letter - CLOS, opening letter - OPEN) ;
+    + type: required, list (record file - DECL, coverage - PEC, verification - VERI, closing letter - CLOT, opening letter - OUVE) ;
     + generation date: required, read-only, date-time, defaults to NOW ;
-    + uploaded ;
     + observation ;
+    + file : defaults to (type + record's reference, spearated by dashes) ;
 
 - insurance provider :
     + label: required, unique ;
@@ -275,6 +276,7 @@
     + issue date: required, read-only, date, defaults to NOW ;
     + total amount: required, number ;
     + collection: selectable (from invoice collection, displays "collected") ;
+    + file : required, defaults to ("FACT" + reference, spearated by dashes) ;
 
 - invoice settlement :
     + reference: required, read-only, unique, defaults to (current year date YYMM + yearly 4-digits sequence) ;
@@ -299,5 +301,12 @@
     + collection date: date ;
 
 
-## MIGRATION PLAN
-- medical record:
+## FILE STORAGE
+
+- Files are stored under `FILES_DIR/<business-year>/<category>/`, where the business year is the linked medical record's accident year.
+- Invoices are generated as `FACT-<invoice-reference>.pdf` when created. Editing an invoice does not regenerate its PDF.
+- Medical documents are generated as `<document-type>-<medical-record-reference>.pdf` when created and regenerated on every edit.
+- Medical certificate images are optional JPEG or PNG uploads, limited to 3 MB, named `CERT-<medical-record-reference>-<certificate-type>.<jpg|png>`.
+- The categories are `FACT` for invoices, `CERT` for medical certificate images, and the medical-document type code (`DECL`, `PEC`, `VERI`, `CLOT`, or `OUVE`) for generated documents. Previously generated files retain their original category folder and filename; records using older type codes are displayed with their updated equivalents.
+- Replaced files are retained with incrementing `-old-<number>` suffixes, and deleting a database record does not delete its files.
+- Generated PDFs use placeholder templates until final document templates are supplied.

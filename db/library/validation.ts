@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { medicalDocumentTypeValues } from "./medicalDocumentTypes";
 
 const numericValueSchema = z.union([z.number(), z.string().trim().min(1)])
   .transform(Number)
@@ -62,7 +63,7 @@ const optionalAmountSchema = z.preprocess(
 );
 
 export const medicalRecordCreateSchema = z.object({
-  policyId: positiveIdSchema,
+  policyId: positiveIdSchema.nullable(),
   reportingDate: dateSchema,
   reporterName: nullableTextSchema,
   reporterPhone: nullableTextSchema,
@@ -79,10 +80,9 @@ export const medicalRecordCreateSchema = z.object({
 }).strict();
 
 export const medicalRecordUpdateSchema = medicalRecordCreateSchema
-  .omit({ policyId: true })
   .extend({
     status: z.enum(["PRG", "RJC", "DSP", "CLS", "ABN"]),
-    statusReason: z.enum(["SPD", "TRM", "LMT"]).nullable(),
+    statusReason: z.enum(["SPD", "TRM", "LMT", "MSN"]).nullable(),
     regulatoryDoctor: nullableTextSchema,
     observation: nullableTextSchema,
   })
@@ -128,8 +128,7 @@ export const medicalCertificateInputSchema = z.object(certificateFields)
 
 export const medicalDocumentInputSchema = z.object({
   id: positiveIdSchema.optional(),
-  type: z.enum(["FILE", "COVE", "VERI", "CLOS", "OPEN"]),
-  uploaded: optionalNullableTextSchema,
+  type: z.enum(medicalDocumentTypeValues),
   observation: optionalNullableTextSchema,
 }).strict();
 

@@ -38,6 +38,7 @@ const columns = columnHelper.columns([
   columnHelper.accessor("issueDate", { header: "Issue Date", sortFn: "datetime" }),
   columnHelper.accessor("totalAmount", { header: "Total Amount" }),
   columnHelper.accessor((row) => row.collectionId === null ? "Not Collected" : row.collected ? "Collected" : "Pending", { id: "collection", header: "Collection", sortFn: "text" }),
+  columnHelper.accessor((row) => row.id, { id: "file", header: "File" }),
 ]);
 
 const filterClass = "h-9 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-800 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-100";
@@ -100,6 +101,7 @@ export function InvoicesTable({ rows, totalCount, page, pageSize, filters: initi
           if (cell.column.id === "reference") return <td key={cell.id} className="whitespace-nowrap px-5 py-4"><Link href={`/billing/invoices/${row.original.id}`} className="font-semibold text-teal-800 hover:underline">{formatBillingReference("invoice", row.original.reference)}</Link></td>;
           if (cell.column.id === "issueDate") return <td key={cell.id} className="whitespace-nowrap px-5 py-4">{formatDate(cell.getValue() as Date)}</td>;
           if (cell.column.id === "totalAmount") return <td key={cell.id} className="whitespace-nowrap px-5 py-4">{Number(cell.getValue()).toFixed(2)}</td>;
+          if (cell.column.id === "file") return <td key={cell.id} className="whitespace-nowrap px-5 py-4"><a href={`/api/files/invoices/${row.original.id}`} className="font-medium text-teal-700 decoration-teal-300 hover:text-teal-900">{row.original.fileName}</a></td>;
           if (cell.column.id === "collection") {
             const status = String(cell.getValue());
             const statusClass = status === "Collected"

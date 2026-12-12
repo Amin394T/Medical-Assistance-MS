@@ -13,13 +13,14 @@ type MedicalRecordDetails = NonNullable<Awaited<ReturnType<typeof getMedicalReco
 
 type MedicalRecordEditFormProps = {
   record: MedicalRecordDetails;
+  policies: { id: number; policyNumber: string; clientCompany: string }[];
   jobs: string[];
   accidentCauses: string[];
   regulatoryDoctors: string[];
   readOnly: boolean;
 };
 
-export function MedicalRecordEditForm({ record, jobs, accidentCauses, regulatoryDoctors, readOnly }: MedicalRecordEditFormProps) {
+export function MedicalRecordEditForm({ record, policies, jobs, accidentCauses, regulatoryDoctors, readOnly }: MedicalRecordEditFormProps) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
@@ -37,6 +38,9 @@ export function MedicalRecordEditForm({ record, jobs, accidentCauses, regulatory
           return value ? new Date(value) : null;
         };
         const values: SetMedicalRecord = {
+          policyId: record.policyId === null
+            ? String(data.get("policyId") ?? "") ? Number(data.get("policyId")) : null
+            : record.policyId,
           accidentType: String(data.get("accidentType")) as SetMedicalRecord["accidentType"],
           reportingDate: parseDate("reportingDate") ?? new Date(),
           reporterName: String(data.get("reporterName") ?? "") || null,
@@ -51,7 +55,9 @@ export function MedicalRecordEditForm({ record, jobs, accidentCauses, regulatory
           victimJob: String(data.get("victimJob") ?? "") || null,
           accidentEvolution: String(data.get("accidentEvolution")) as SetMedicalRecord["accidentEvolution"],
           regulatoryDoctor: String(data.get("regulatoryDoctor") ?? "") || null,
-          status: String(data.get("status")) as SetMedicalRecord["status"],
+          status: record.policyId === null
+            ? "RJC"
+            : String(data.get("status")) as SetMedicalRecord["status"],
           statusReason: record.statusReason,
           observation: String(data.get("observation") ?? "") || null,
         };
@@ -73,7 +79,12 @@ export function MedicalRecordEditForm({ record, jobs, accidentCauses, regulatory
       <fieldset disabled={readOnly} className="space-y-6">
       <Section title="01 / Client Data">
         <div className="grid gap-5 md:grid-cols-3">
-          <ReadOnly label="Insurance Policy" value={record.policyNumber} />
+          {record.policyId === null
+            ? <SelectField name="policyId" label="Insurance Policy" defaultValue="" options={[
+              ["", "No policy"],
+              ...policies.map((policy) => [String(policy.id), `${policy.policyNumber} — ${policy.clientCompany}`] as [string, string]),
+            ]} />
+            : <ReadOnly label="Insurance Policy" value={record.policyNumber} />}
           <ReadOnly label="Client Company" value={record.clientCompany} />
           <ReadOnly label="Insurance Provider" value={record.insuranceCompany} />
           <DateTimeField name="reportingDate" label="Reporting Date" value={record.reportingDate} required />
@@ -110,9 +121,11 @@ export function MedicalRecordEditForm({ record, jobs, accidentCauses, regulatory
 
       <Section title="04 / Status Data">
         <div className="grid gap-5 md:grid-cols-3">
-          <SelectField name="status" label="Record Status" defaultValue={record.status} required options={[
-            ["PRG", "In progress"], ["DSP", "Disputed"], ["RJC", "Rejected"], ["CLS", "Closed"], ["ABN", "Abandoned"],
-          ]} />
+          {record.policyId === null
+            ? <ReadOnly label="Record Status" value="Rejected" />
+            : <SelectField name="status" label="Record Status" defaultValue={record.status} required options={[
+              ["PRG", "In progress"], ["DSP", "Disputed"], ["RJC", "Rejected"], ["CLS", "Closed"], ["ABN", "Abandoned"],
+            ]} />}
           <ReadOnly label="Status Reason" value={getStatusReasonLabel(record.statusReason)} />
           <TextField name="regulatoryDoctor" label="Regulatory Doctor" defaultValue={record.regulatoryDoctor ?? ""} options={regulatoryDoctors} />
           <ReadOnly label="Manager" value={record.manager} />
@@ -159,6 +172,7 @@ function getStatusReasonLabel(reason: MedicalRecordDetails["statusReason"]) {
     case "SPD": return "Policy suspended";
     case "TRM": return "Policy terminated";
     case "LMT": return "Coverage limited";
+    case "MSN": return "Missing Policy";
     default: return "-";
   }
 }

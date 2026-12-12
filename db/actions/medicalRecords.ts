@@ -58,8 +58,8 @@ export async function listMedicalRecords(options: MedicalRecordListOptions = {})
   const [countRow] = await db
     .select({ total: count() })
     .from(medicalRecords)
-    .innerJoin(insurancePolicies, eq(medicalRecords.policyId, insurancePolicies.id))
-    .innerJoin(insuranceCompany, eq(insurancePolicies.insuranceProviderId, insuranceCompany.id))
+    .leftJoin(insurancePolicies, eq(medicalRecords.policyId, insurancePolicies.id))
+    .leftJoin(insuranceCompany, eq(insurancePolicies.insuranceProviderId, insuranceCompany.id))
     .where(condition);
   const totalCount = countRow?.total ?? 0;
   const { page, pageSize, offset } = getGridPage(totalCount, options);
@@ -85,8 +85,8 @@ export async function listMedicalRecords(options: MedicalRecordListOptions = {})
       lastUpdater: medicalRecords.lastUpdater,
     })
     .from(medicalRecords)
-    .innerJoin(insurancePolicies, eq(medicalRecords.policyId, insurancePolicies.id))
-    .innerJoin(insuranceCompany, eq(insurancePolicies.insuranceProviderId, insuranceCompany.id))
+    .leftJoin(insurancePolicies, eq(medicalRecords.policyId, insurancePolicies.id))
+    .leftJoin(insuranceCompany, eq(insurancePolicies.insuranceProviderId, insuranceCompany.id))
     .where(condition)
     .orderBy(orderBy, asc(medicalRecords.id))
     .limit(pageSize)
@@ -123,17 +123,17 @@ export async function getMedicalRecord(id: number) {
   const [row] = await db
     .select()
     .from(medicalRecords)
-    .innerJoin(insurancePolicies, eq(medicalRecords.policyId, insurancePolicies.id))
-    .innerJoin(insuranceCompany, eq(insurancePolicies.insuranceProviderId, insuranceCompany.id))
+    .leftJoin(insurancePolicies, eq(medicalRecords.policyId, insurancePolicies.id))
+    .leftJoin(insuranceCompany, eq(insurancePolicies.insuranceProviderId, insuranceCompany.id))
     .where(eq(medicalRecords.id, id));
 
   if (!row) return null;
 
   return {
     ...row.medical_records,
-    policyNumber: row.insurance_policies.policyNumber,
-    clientCompany: row.insurance_policies.clientCompany,
-    insuranceCompany: row.insuranceCompany.label,
+    policyNumber: row.insurance_policies?.policyNumber ?? null,
+    clientCompany: row.insurance_policies?.clientCompany ?? null,
+    insuranceCompany: row.insuranceCompany?.label ?? null,
   };
 }
 
@@ -156,29 +156,32 @@ export async function listAccidentCauses() {
 export async function createMedicalRecord(input: NewMedicalRecord) {
   input = medicalRecordCreateSchema.parse(input);
   return db.transaction((tx) => {
-    const [coverage] = tx
-      .select({
-        type: insurancePolicies.type,
-        status: insurancePolicies.status,
-      })
-      .from(insurancePolicies)
-      .where(eq(insurancePolicies.id, input.policyId))
-      .all();
-    if (!coverage) throw new Error("Insurance policy not found.");
+    let statusReason: "SPD" | "TRM" | "LMT" | "MSN" | null = "MSN";
+    if (input.policyId !== null) {
+      const [coverage] = tx
+        .select({
+          type: insurancePolicies.type,
+          status: insurancePolicies.status,
+        })
+        .from(insurancePolicies)
+        .where(eq(insurancePolicies.id, input.policyId))
+        .all();
+      if (!coverage) throw new Error("Insurance policy not found.");
 
-    const coveredEmployees = coverage.type === "NMT"
-      ? tx.select({ employee: insuranceCoverages.employee })
-        .from(insuranceCoverages)
-        .where(eq(insuranceCoverages.policyId, input.policyId))
-        .all()
-        .map(({ employee }) => employee)
-      : [];
-    const statusReason = getPolicyStatusReason(
-      coverage.type,
-      coverage.status,
-      [input.victimFirstName, input.victimLastName].filter(Boolean).join(" "),
-      coveredEmployees,
-    );
+      const coveredEmployees = coverage.type === "NMT"
+        ? tx.select({ employee: insuranceCoverages.employee })
+          .from(insuranceCoverages)
+          .where(eq(insuranceCoverages.policyId, input.policyId))
+          .all()
+          .map(({ employee }) => employee)
+        : [];
+      statusReason = getPolicyStatusReason(
+        coverage.type,
+        coverage.status,
+        [input.victimFirstName, input.victimLastName].filter(Boolean).join(" "),
+        coveredEmployees,
+      );
+    }
 
     const firstReference = Number(getCompactDate(input.accidentDate)) * 100;
     const lastReference = firstReference + 99;
@@ -219,41 +222,67 @@ export async function updateMedicalRecord(id: number, input: SetMedicalRecord) {
   input = medicalRecordUpdateSchema.parse(input);
   return db.transaction((tx) => {
     const [existing] = tx
-      .select({ policyId: medicalRecords.policyId, status: medicalRecords.status })
+      .select({
+        policyId: medicalRecords.policyId,
+        status: medicalRecords.status,
+        statusReason: medicalRecords.statusReason,
+      })
       .from(medicalRecords)
       .where(eq(medicalRecords.id, id))
       .all();
     if (!existing) return null;
     if (existing.status === "CLS") throw new Error("Closed medical records cannot be modified.");
+    if (existing.policyId !== null && input.policyId !== existing.policyId) {
+      throw new Error("An assigned insurance policy cannot be changed.");
+    }
+    if (input.policyId === null && input.status !== "RJC") {
+      throw new Error("A medical record without an insurance policy must remain rejected.");
+    }
 
-    const [policy] = tx
-      .select({
-        type: insurancePolicies.type,
-        status: insurancePolicies.status,
-      })
-      .from(insurancePolicies)
-      .where(eq(insurancePolicies.id, existing.policyId))
-      .all();
-    if (!policy) throw new Error("The medical record's insurance policy was not found.");
+    let policy: { type: "GLB" | "NMT"; status: "VLD" | "SPD" | "TRM" } | null = null;
+    if (input.policyId !== null) {
+      const [selectedPolicy] = tx
+        .select({
+          type: insurancePolicies.type,
+          status: insurancePolicies.status,
+        })
+        .from(insurancePolicies)
+        .where(eq(insurancePolicies.id, input.policyId))
+        .all();
+      if (!selectedPolicy) throw new Error("Insurance policy not found.");
+      policy = selectedPolicy;
+    }
 
-    const coveredEmployees = input.status === "RJC" && policy.type === "NMT"
+    const coveredEmployees = input.status === "RJC" && input.policyId !== null && policy?.type === "NMT"
       ? tx.select({ employee: insuranceCoverages.employee })
         .from(insuranceCoverages)
-        .where(eq(insuranceCoverages.policyId, existing.policyId))
+        .where(eq(insuranceCoverages.policyId, input.policyId))
         .all()
         .map(({ employee }) => employee)
       : [];
     const calculatedReason = input.status === "RJC"
-      ? getPolicyStatusReason(
-        policy.type,
-        policy.status,
-        [input.victimFirstName, input.victimLastName].filter(Boolean).join(" "),
-        coveredEmployees,
-      )
+      ? policy
+        ? getPolicyStatusReason(
+          policy.type,
+          policy.status,
+          [input.victimFirstName, input.victimLastName].filter(Boolean).join(" "),
+          coveredEmployees,
+        )
+        : null
+      : null;
+    const status = existing.policyId === null && input.policyId !== null &&
+      existing.statusReason === "MSN" && input.status === "RJC" && !calculatedReason
+      ? "PRG"
+      : input.status;
+    const statusReason = status === "RJC"
+      ? input.policyId === null
+        ? "MSN"
+        : input.statusReason === "MSN" ? calculatedReason : input.statusReason ?? calculatedReason
       : null;
     const [record] = tx
       .update(medicalRecords)
       .set({
+        policyId: input.policyId,
         reportingDate: input.reportingDate,
         reporterName: input.reporterName,
         reporterPhone: input.reporterPhone,
@@ -267,8 +296,8 @@ export async function updateMedicalRecord(id: number, input: SetMedicalRecord) {
         victimPhone: input.victimPhone,
         victimNationalId: input.victimNationalId,
         victimJob: input.victimJob,
-        status: input.status,
-        statusReason: input.status === "RJC" ? input.statusReason ?? calculatedReason : null,
+        status,
+        statusReason,
         regulatoryDoctor: input.regulatoryDoctor,
         observation: input.observation,
         lastUpdated: new Date(),

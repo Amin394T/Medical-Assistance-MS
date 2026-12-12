@@ -11,6 +11,7 @@ export const medicalCertificates = sqliteTable("medical_certificates", {
   startDate: integer("start_date", { mode: "timestamp" }).notNull(),
   endDate: integer("end_date", { mode: "timestamp" }).notNull(),
   observation: text("observation"),
+  filePath: text("file_path"),
 });
 
 export type MedicalCertificate = Omit<typeof medicalCertificates.$inferSelect, "medicalRecordId">;

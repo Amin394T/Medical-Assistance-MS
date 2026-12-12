@@ -9,6 +9,7 @@ import { formatDateTime } from "@/app/_library/date-format";
 import { omitKey } from "@/app/_library/object-utils";
 import { notify, notifyError } from "@/app/_library/notifications";
 import { ClientServerPagination } from "@/app/_components/client-server-pagination";
+import { medicalDocumentTypeLabels, medicalDocumentTypeValues } from "@/db/library/medicalDocumentTypes";
 import { ActionButtons, SortButton } from "./medical-record-grid-controls";
 import type { SortState } from "./medical-record-grid-controls";
 
@@ -17,14 +18,13 @@ type DocumentRow = DocumentPage["rows"][number];
 type DocumentDraft = {
   type: string;
   generationDate: Date;
-  uploaded: string;
   observation: string;
 };
 
 const documentColumns = [
   ["type", "Type"],
   ["generationDate", "Generation Date"],
-  ["uploaded", "Uploaded"],
+  ["filePath", "File"],
   ["observation", "Observation"],
 ] as const;
 
@@ -106,7 +106,7 @@ export function MedicalDocumentsTable({ recordId, initialDocuments, readOnly }: 
               <td className="whitespace-nowrap px-5 py-3 align-middle">{draft && !readOnly
                 ? <ActionButtons saving={saving === row.id} onSave={() => void saveDocument(row)} onCancel={() => { setDrafts((current) => omitKey(current, row.id)); setDeletingIds((current) => current.filter((id) => id !== row.id)); }} onDelete={() => setDeletingIds((current) => [...current, row.id])} deleting={deleting} />
                 : !readOnly ? <button type="button" title="Edit" onClick={() => setDrafts((current) => ({ ...current, [row.id]: documentDraftFromRow(row) }))} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:border-teal-300 hover:text-teal-700"><SquarePen className="h-4 w-4" /></button> : null}</td>
-              {draft && !readOnly ? <DocumentFields draft={values} onChange={(patch) => setDrafts((current) => ({ ...current, [row.id]: { ...values, ...patch } }))} /> : <DocumentCells row={row} />}
+              {draft && !readOnly ? <DocumentFields draft={values} row={row} onChange={(patch) => setDrafts((current) => ({ ...current, [row.id]: { ...values, ...patch } }))} /> : <DocumentCells row={row} />}
             </tr>;
           }) : !newDocument ? <tr><td colSpan={documentColumns.length + 1} className="px-5 py-12 text-center text-sm text-slate-500">No medical documents.</td></tr> : null}
         </tbody>
@@ -116,38 +116,45 @@ export function MedicalDocumentsTable({ recordId, initialDocuments, readOnly }: 
   </section>;
 }
 
-function DocumentFields({ draft, onChange }: { draft: DocumentDraft; onChange: (patch: Partial<DocumentDraft>) => void }) {
+function DocumentFields({ draft, row, onChange }: {
+  draft: DocumentDraft;
+  row?: DocumentRow;
+  onChange: (patch: Partial<DocumentDraft>) => void;
+}) {
   return <>
     <td className="px-3 py-3"><select required value={draft.type} onChange={(event) => onChange({ type: event.target.value })} className={inputClass}><option value="">Select type</option>{documentTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></td>
     <td className="whitespace-nowrap px-3 py-3 text-slate-600">{formatDateTime(draft.generationDate)}</td>
-    <td className="px-3 py-3"><input value={draft.uploaded} onChange={(event) => onChange({ uploaded: event.target.value })} className={inputClass} /></td>
+    <td className="whitespace-nowrap px-3 py-3">{row ? <DocumentFileLink row={row} /> : <span className="text-slate-500">Generated on save</span>}</td>
     <td className="px-3 py-3"><input value={draft.observation} onChange={(event) => onChange({ observation: event.target.value })} className={inputClass} /></td>
   </>;
 }
 
 function DocumentCells({ row }: { row: DocumentRow }) {
-  const typeLabel = documentTypes.find(([value]) => value === row.type)?.[1] ?? row.type;
+  const typeLabel = medicalDocumentTypeLabels[row.type] ?? row.type;
   return <>
     <td className="whitespace-nowrap px-5 py-4">{typeLabel}</td>
     <td className="whitespace-nowrap px-5 py-4">{formatDateTime(row.generationDate)}</td>
-    <td className="whitespace-nowrap px-5 py-4">{row.uploaded ?? "—"}</td>
+    <td className="whitespace-nowrap px-5 py-4"><DocumentFileLink row={row} /></td>
     <td className="whitespace-nowrap px-5 py-4">{row.observation ?? "—"}</td>
   </>;
 }
 
+function DocumentFileLink({ row }: { row: DocumentRow }) {
+  return <a href={`/api/files/medical-documents/${row.id}`} className="font-medium text-teal-700 decoration-teal-300 hover:text-teal-900">
+    {row.fileName}
+  </a>;
+}
+
 function documentDraftFromRow(row: DocumentRow): DocumentDraft {
-  return { type: row.type, generationDate: row.generationDate, uploaded: row.uploaded ?? "", observation: row.observation ?? "" };
+  return { type: row.type, generationDate: row.generationDate, observation: row.observation ?? "" };
 }
 
 function createDocumentDraft(): DocumentDraft {
-  return { type: "", generationDate: new Date(), uploaded: "", observation: "" };
+  return { type: "", generationDate: new Date(), observation: "" };
 }
 
 function documentValues(draft: DocumentDraft) {
-  return { type: draft.type as DocumentRow["type"], uploaded: draft.uploaded || null, observation: draft.observation || null };
+  return { type: draft.type as DocumentRow["type"], observation: draft.observation || null };
 }
 
-const documentTypes = [
-  ["FILE", "Record File"], ["COVE", "Coverage"], ["VERI", "Verification"],
-  ["CLOS", "Closing Letter"], ["OPEN", "Opening Letter"],
-] as const;
+const documentTypes = medicalDocumentTypeValues.map((value) => [value, medicalDocumentTypeLabels[value]] as const);
