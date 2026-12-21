@@ -23,8 +23,8 @@ type DocumentDraft = {
 
 const documentColumns = [
   ["type", "Type"],
-  ["generationDate", "Generation Date"],
-  ["filePath", "File"],
+  ["generationDate", "Date de Génération"],
+  ["filePath", "Fichier"],
   ["observation", "Observation"],
 ] as const;
 
@@ -49,7 +49,7 @@ export function MedicalDocumentsTable({ recordId, initialDocuments, readOnly }: 
     try {
       setDocuments(await listRecordMedicalDocumentsPage(recordId, { page, sort: nextSort.key, sortDesc: nextSort.desc }));
     } catch (error) {
-      notifyError(error, "Medical documents could not be loaded.");
+      notifyError(error, "Les documents médicaux n'ont pas pu être chargés.");
     } finally {
       setLoading(false);
     }
@@ -67,11 +67,11 @@ export function MedicalDocumentsTable({ recordId, initialDocuments, readOnly }: 
       const values = documentValues(draft);
       if (row && deletingIds.includes(row.id)) {
         await deleteMedicalDocument(row.id);
-        notify("Medical document deleted.");
+        notify("Document médical supprimé.");
       } else {
         if (row) await updateMedicalDocument(row.id, values);
         else await createMedicalDocument(recordId, values);
-        notify(row ? "Medical document updated." : "Medical document created.");
+        notify(row ? "Document médical mis à jour." : "Document médical créé.");
       }
       if (row) {
         setDrafts((current) => omitKey(current, row.id));
@@ -82,7 +82,7 @@ export function MedicalDocumentsTable({ recordId, initialDocuments, readOnly }: 
       await loadDocuments(documents.page);
       router.refresh();
     } catch (error) {
-      notifyError(error, "The medical document could not be saved.");
+      notifyError(error, "Le document médical n'a pas pu être enregistré.");
     } finally {
       setSaving(null);
     }
@@ -90,8 +90,8 @@ export function MedicalDocumentsTable({ recordId, initialDocuments, readOnly }: 
 
   return <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
     <div className="flex items-center justify-between gap-4 px-5 py-5">
-      <h2 className="text-xl font-bold text-teal-800">Medical Documents</h2>
-      {!readOnly ? <button type="button" onClick={() => setNewDocument(createDocumentDraft())} disabled={newDocument !== null} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50"><SquarePlus className="h-3.5 w-3.5" />Create Document</button> : null}
+      <h2 className="text-xl font-bold text-teal-800">Documents Médicaux</h2>
+      {!readOnly ? <button type="button" onClick={() => setNewDocument(createDocumentDraft())} disabled={newDocument !== null} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50"><SquarePlus className="h-3.5 w-3.5" />Ajouter un Document</button> : null}
     </div>
     <div className="overflow-x-auto">
       <table className="w-full min-w-max border-collapse text-left text-sm">
@@ -105,10 +105,10 @@ export function MedicalDocumentsTable({ recordId, initialDocuments, readOnly }: 
             return <tr key={row.id} className={`transition-colors hover:bg-teal-50/40 ${deleting ? "bg-rose-50 text-rose-800" : ""}`}>
               <td className="whitespace-nowrap px-5 py-3 align-middle">{draft && !readOnly
                 ? <ActionButtons saving={saving === row.id} onSave={() => void saveDocument(row)} onCancel={() => { setDrafts((current) => omitKey(current, row.id)); setDeletingIds((current) => current.filter((id) => id !== row.id)); }} onDelete={() => setDeletingIds((current) => [...current, row.id])} deleting={deleting} />
-                : !readOnly ? <button type="button" title="Edit" onClick={() => setDrafts((current) => ({ ...current, [row.id]: documentDraftFromRow(row) }))} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:border-teal-300 hover:text-teal-700"><SquarePen className="h-4 w-4" /></button> : null}</td>
+                : !readOnly ? <button type="button" title="Modifier" onClick={() => setDrafts((current) => ({ ...current, [row.id]: documentDraftFromRow(row) }))} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:border-teal-300 hover:text-teal-700"><SquarePen className="h-4 w-4" /></button> : null}</td>
               {draft && !readOnly ? <DocumentFields draft={values} row={row} onChange={(patch) => setDrafts((current) => ({ ...current, [row.id]: { ...values, ...patch } }))} /> : <DocumentCells row={row} />}
             </tr>;
-          }) : !newDocument ? <tr><td colSpan={documentColumns.length + 1} className="px-5 py-12 text-center text-sm text-slate-500">No medical documents.</td></tr> : null}
+          }) : !newDocument ? <tr><td colSpan={documentColumns.length + 1} className="px-5 py-12 text-center text-sm text-slate-500">Aucun document médical.</td></tr> : null}
         </tbody>
       </table>
     </div>
@@ -122,9 +122,9 @@ function DocumentFields({ draft, row, onChange }: {
   onChange: (patch: Partial<DocumentDraft>) => void;
 }) {
   return <>
-    <td className="px-3 py-3"><select required value={draft.type} onChange={(event) => onChange({ type: event.target.value })} className={inputClass}><option value="">Select type</option>{documentTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></td>
+    <td className="px-3 py-3"><select required value={draft.type} onChange={(event) => onChange({ type: event.target.value })} className={inputClass}><option value="">Sélectionner un Type</option>{documentTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></td>
     <td className="whitespace-nowrap px-3 py-3 text-slate-600">{formatDateTime(draft.generationDate)}</td>
-    <td className="whitespace-nowrap px-3 py-3">{row ? <DocumentFileLink row={row} /> : <span className="text-slate-500">Generated on save</span>}</td>
+    <td className="whitespace-nowrap px-3 py-3">{row ? <DocumentFileLink row={row} /> : <span className="text-slate-500">Généré à l&apos;Enregistrement</span>}</td>
     <td className="px-3 py-3"><input value={draft.observation} onChange={(event) => onChange({ observation: event.target.value })} className={inputClass} /></td>
   </>;
 }

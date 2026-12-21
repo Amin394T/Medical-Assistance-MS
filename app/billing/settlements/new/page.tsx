@@ -13,7 +13,7 @@ export default async function NewInvoiceSettlementPage() {
     listSettlementServicesPage(undefined, { page: 1 }),
   ]);
   return <section className="min-h-screen bg-[#f7f8fa] px-6 py-8 lg:px-10"><div className="mx-auto max-w-375">
-    <PageHeader section="Billing" title="Settlement Details" icon={<HandCoins className="h-6 w-6" />} />
+    <PageHeader section="Facturation" title="Détails du Règlement" icon={<HandCoins className="h-6 w-6" />} />
     <InvoiceSettlementForm providers={providers.map(({ id, label }) => ({ id, label }))} services={services.rows} servicesPage={services} />
   </div></section>;
 }

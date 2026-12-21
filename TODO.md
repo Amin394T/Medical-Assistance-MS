@@ -11,7 +11,11 @@
     + after 15 days of return certificate ;
     - after 7 days of healign cetificate start date ;
 - data archiving ;
-- TRADUCTION: carte national, type service, IPP, maladie, delta columns ;
+
+- policy upload not working
+- coverage issued column?
+
+- date years are wrong
 
 
 ## IMPROVEMENTS

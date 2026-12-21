@@ -97,10 +97,10 @@ export function MedicalRecordCallForm({ policies, jobs, accidentCauses, displayR
           victimPhone: value.victimPhone || null,
           victimJob: value.victimJob || null,
         });
-        notify("Medical record created.");
+        notify("Dossier médical créé.");
         router.push(`/assistance/records/${record.id}`);
       } catch (error) {
-        notifyError(error, "Unable to create the medical record.");
+        notifyError(error, "Le dossier médical n'a pas pu être créé.");
       }
     },
   });
@@ -115,44 +115,44 @@ export function MedicalRecordCallForm({ policies, jobs, accidentCauses, displayR
             void form.handleSubmit();
           }}
         >
-          <FormSection title="01 / Client Data">
+          <FormSection title="01 / Données Client">
             <div className="grid gap-5 md:grid-cols-3">
               <form.Field name="policyId" children={(field) => <PolicyPicker field={field as unknown as RenderableField} policies={policies} />} />
               <form.Subscribe selector={(state) => state.values.policyId} children={(policyId) => {
                 const selectedPolicy = getSelectedPolicy(policyId, policies);
                 return <>
-                  <ReadOnlyField label="Client Company" value={selectedPolicy?.clientCompanyLabel ?? "No policy selected"} />
-                  <ReadOnlyField label="Insurance Provider" value={selectedPolicy?.insuranceCompanyLabel ?? "No policy selected"} />
+                  <ReadOnlyField label="Société Cliente" value={selectedPolicy?.clientCompanyLabel ?? "Aucune Police Sélectionnée"} />
+                  <ReadOnlyField label="Compagnie d'Assurance" value={selectedPolicy?.insuranceCompanyLabel ?? "Aucune Police Sélectionnée"} />
                 </>;
               }} />
-              <Field form={form as unknown as FormRenderer} name="reportingDate" label="Reporting Date" required type="datetime-local" />
-              <Field form={form as unknown as FormRenderer} name="reporterName" label="Reporter Name" />
-              <Field form={form as unknown as FormRenderer} name="reporterPhone" label="Reporter Phone" type="tel" />
+              <Field form={form as unknown as FormRenderer} name="reportingDate" label="Date de Déclaration" required type="datetime-local" />
+              <Field form={form as unknown as FormRenderer} name="reporterName" label="Nom du Déclarant" />
+              <Field form={form as unknown as FormRenderer} name="reporterPhone" label="Téléphone du Déclarant" type="tel" />
             </div>
           </FormSection>
 
-          <FormSection title="02 / Accident Data">
+          <FormSection title="02 / Données de l'Accident">
             <div className="grid gap-5 md:grid-cols-3">
-              <form.Field name="type" children={(field) => <SelectField field={field as unknown as RenderableField} label="Record Type" required options={[{ value: "AT", label: "Workplace accident" }, { value: "MD", label: "Illness & pain" }, { value: "VP", label: "Policy verification" }, { value: "SS", label: "Special service" }, { value: "MP", label: "Occupational disease" }]} />} />
-              <Field form={form as unknown as FormRenderer} name="accidentDate" label="Accident Date" required type="datetime-local" />
-              <Field form={form as unknown as FormRenderer} name="accidentCause" label="Accident Cause" options={accidentCauses} />
-              <form.Field name="accidentPlace" children={(field) => <SelectField field={field as unknown as RenderableField} label="Accident Place" options={[{ value: "WKS", label: "Workshop" }, { value: "RUT", label: "Route" }, { value: "OFC", label: "Office" }, { value: "CST", label: "Construction" }]} />} />
-              <form.Field name="accidentEvolution" children={(field) => <SelectField field={field as unknown as RenderableField} label="Accident Evolution" required options={[{ value: "INT", label: "Initial" }, { value: "RLP", label: "Relapse" }, { value: "DTH", label: "Death" }, { value: "CMP", label: "Complement" }]} />} />
+              <form.Field name="type" children={(field) => <SelectField field={field as unknown as RenderableField} label="Type de Dossier" required options={[{ value: "AT", label: "Accident du Travail" }, { value: "MD", label: "Maladie et Douleur" }, { value: "VP", label: "Vérification de Police" }, { value: "SS", label: "Prestation Spéciale" }, { value: "MP", label: "Maladie Professionnelle" }]} />} />
+              <Field form={form as unknown as FormRenderer} name="accidentDate" label="Date de l'Accident" required type="datetime-local" />
+              <Field form={form as unknown as FormRenderer} name="accidentCause" label="Cause de l'Accident" options={accidentCauses} />
+              <form.Field name="accidentPlace" children={(field) => <SelectField field={field as unknown as RenderableField} label="Lieu de l'Accident" options={[{ value: "WKS", label: "Atelier" }, { value: "RUT", label: "Route" }, { value: "OFC", label: "Bureau" }, { value: "CST", label: "Chantier" }]} />} />
+              <form.Field name="accidentEvolution" children={(field) => <SelectField field={field as unknown as RenderableField} label="Évolution du Cas" required options={[{ value: "INT", label: "Initiale" }, { value: "RLP", label: "Rechute" }, { value: "DTH", label: "Décès" }, { value: "CMP", label: "Complément" }]} />} />
             </div>
           </FormSection>
 
-          <FormSection title="03 / Victim Data">
+          <FormSection title="03 / Données de la Victime">
             <div className="grid gap-5 md:grid-cols-3">
-              <Field form={form as unknown as FormRenderer} name="victimFirstName" label="Victim First Name" />
-              <Field form={form as unknown as FormRenderer} name="victimLastName" label="Victim Last Name" />
-              <Field form={form as unknown as FormRenderer} name="victimNationalId" label="National ID" />
-              <Field form={form as unknown as FormRenderer} name="victimPhone" label="Phone" type="tel" />
-              <Field form={form as unknown as FormRenderer} name="victimJob" label="Victim Job" options={jobs} />
+              <Field form={form as unknown as FormRenderer} name="victimFirstName" label="Prénom de la Victime" />
+              <Field form={form as unknown as FormRenderer} name="victimLastName" label="Nom de la Victime" />
+              <Field form={form as unknown as FormRenderer} name="victimNationalId" label="Carte Nationale" />
+              <Field form={form as unknown as FormRenderer} name="victimPhone" label="Téléphone" type="tel" />
+              <Field form={form as unknown as FormRenderer} name="victimJob" label="Profession de la Victime" options={jobs} />
             </div>
           </FormSection>
 
           <div className="flex justify-end border-t border-slate-200 pt-6">
-            <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]} children={([canSubmit, isSubmitting]) => <button type="submit" disabled={!canSubmit || isSubmitting} className="rounded-lg bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-slate-300">{isSubmitting ? "Creating Record..." : "Create Medical Record"}</button>} />
+            <form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting]} children={([canSubmit, isSubmitting]) => <button type="submit" disabled={!canSubmit || isSubmitting} className="rounded-lg bg-teal-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-slate-300">{isSubmitting ? "Création du Dossier..." : "Créer le Dossier Médical"}</button>} />
           </div>
         </form>
     </>
@@ -165,7 +165,7 @@ function Field({ form, name, label, required, type = "text", options }: { form: 
 }
 
 function SelectField({ field, label, options, required, placeholder }: { field: RenderableField; label: string; options: { value: string; label: string }[]; required?: boolean; placeholder?: string }) {
-  return <label className="block"><span className="mb-2 block text-sm font-semibold text-slate-700">{label}{required ? <span className="ml-1 text-teal-700">*</span> : null}</span><select value={String(field.state.value)} onBlur={field.handleBlur} onChange={(event) => field.handleChange(event.target.value)} className={inputClass}><option value="">{placeholder ?? "Select an option"}</option>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>{field.state.meta.errors[0] ? <span className="mt-1 block text-xs text-rose-600">{String(field.state.meta.errors[0])}</span> : null}</label>;
+  return <label className="block"><span className="mb-2 block text-sm font-semibold text-slate-700">{label}{required ? <span className="ml-1 text-teal-700">*</span> : null}</span><select value={String(field.state.value)} onBlur={field.handleBlur} onChange={(event) => field.handleChange(event.target.value)} className={inputClass}><option value="">{placeholder ?? "Sélectionner une Option"}</option>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>{field.state.meta.errors[0] ? <span className="mt-1 block text-xs text-rose-600">{String(field.state.meta.errors[0])}</span> : null}</label>;
 }
 
 function PolicyPicker({ field, policies }: { field: RenderableField; policies: PolicyOption[] }) {
@@ -176,7 +176,7 @@ function PolicyPicker({ field, policies }: { field: RenderableField; policies: P
 
   return (
     <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-slate-700">Insurance Policy</span>
+      <span className="mb-2 block text-sm font-semibold text-slate-700">Police d&apos;Assurance</span>
       <div className="flex gap-2">
         <input
           value={query}
@@ -185,16 +185,16 @@ function PolicyPicker({ field, policies }: { field: RenderableField; policies: P
           onClick={() => setIsOpen(true)}
           onChange={(event) => { setQuery(event.target.value); setIsOpen(true); field.handleChange(""); }}
           className={inputClass}
-          placeholder="Search policy number or client (optional)"
+          placeholder="Rechercher une Police ou un Client"
         />
         {selectedPolicy ? <button
           type="button"
           onClick={() => { field.handleChange(""); setQuery(""); setIsOpen(false); }}
           className="shrink-0 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:border-teal-300 hover:text-teal-700"
-        >Clear</button> : null}
+        >Effacer</button> : null}
       </div>
       {isOpen && query.trim() ? <div id="policy-picker-options" className="mt-1 max-h-56 overflow-y-auto border border-slate-200 bg-white shadow-lg">
-        {matches.length ? matches.map((policy) => <button key={policy.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { field.handleChange(String(policy.id)); setQuery(policy.policyNumber); setIsOpen(false); }} className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm hover:bg-teal-50"><span className="block font-semibold text-slate-900">{policy.policyNumber}</span>  <span className="block text-xs text-slate-500">{policy.clientCompanyLabel}</span></button>) : <p className="px-3 py-2 text-sm text-slate-500">No matching policies.</p>}
+        {matches.length ? matches.map((policy) => <button key={policy.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { field.handleChange(String(policy.id)); setQuery(policy.policyNumber); setIsOpen(false); }} className="block w-full border-b border-slate-100 px-3 py-2 text-left text-sm hover:bg-teal-50"><span className="block font-semibold text-slate-900">{policy.policyNumber}</span>  <span className="block text-xs text-slate-500">{policy.clientCompanyLabel}</span></button>) : <p className="px-3 py-2 text-sm text-slate-500">Aucune police correspondante.</p>}
       </div> : null}
       {field.state.meta.errors[0] ? <span className="mt-1 block text-xs text-rose-600">{String(field.state.meta.errors[0])}</span> : null}
     </label>

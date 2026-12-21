@@ -2,11 +2,11 @@ export const medicalDocumentTypeValues = ["DECL", "PEC", "VERI", "CLOT", "OUVE"]
 export type MedicalDocumentType = typeof medicalDocumentTypeValues[number];
 
 export const medicalDocumentTypeLabels: Record<MedicalDocumentType, string> = {
-  DECL: "Record File",
-  PEC: "Coverage",
-  VERI: "Verification",
-  CLOT: "Closing Letter",
-  OUVE: "Opening Letter",
+  DECL: "Dossier Médical",
+  PEC: "Prise en Charge",
+  VERI: "Vérification",
+  CLOT: "Lettre de Clôture",
+  OUVE: "Lettre d'Ouverture",
 };
 
 export function normalizeMedicalDocumentType(value: string): MedicalDocumentType {

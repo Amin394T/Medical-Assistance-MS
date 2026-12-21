@@ -23,7 +23,9 @@
 
 - delta files loading:
     + insurance company periodically sends a spreadsheet of the latest client policies, and may send another containing an employee list for nominative policies ;
-    + Excel file includes policy, client, effective date, insurance company, and status columns ;
+    + policy delta columns, in order: "Police", "Nom Client", "Activité", "Adresse Client", "Ville", "Type Police", "Garantie", "Etat Police", "Date Etat" ;
+    + "Type Police" maps "REVISABLE" to "NMT" and "FORFAITAIRE" to "GLB"; "Etat Police" maps "EN COURS" to "VLD", "SUSPENDU" to "SPD", and "RESILIE" to "TRM"; "Date Etat" follows "DD/MM/YYYY" format; the "Garantie" column is ignored ;
+    + employee delta columns, in order: "NumPlce" (policy reference) and "NomEmpl" ;
     + file is processed to create new policies and update exisiting policies' statuses.
 
 - rejected records revalidation :
@@ -73,7 +75,7 @@
         3. table of medical certificates, filtered by medical record, sorted by date, editable, no filters ;
     + displayed fields / columns:
         1. for medical record: all, reference is displayed as the header title, last updater and last updated displayed inline under the form as "Modified by ... at ..." ;
-        2. for services: all except record, payment amount, billing amount, and tax rate, service type drop-down list is searchable by type and profile ;
+        2. for services: all except record, payment amount, billing amount, and tax rate; service provider is searchable by label, the service type is selected after the provider and filtered to that provider's profile, and the service date includes time ;
         3. for medical certificates: all except record ;
         4. for medical documents: all except record ;
     + behavior: update should scroll the page to the top, without any redirect; closed records are read-only; a policy may be assigned to a record created without one, but an assigned policy cannot be changed or removed ;
@@ -247,7 +249,7 @@
     + record: required, selectable, hidden;
     + service type: required, selectable (displays "label") ;
     + provider: required, selectable (from service providers, only those corresponding to the selected service type's "target profile") ;
-    + date: required, date, defaults to NOW ;
+    + date: required, date time, defaults to NOW ;
     + place ;
     + observation ;
     + payment amount: required, number, defaults to (service type's "payment amount") ;

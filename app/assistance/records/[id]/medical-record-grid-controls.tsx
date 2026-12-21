@@ -13,9 +13,9 @@ export function ActionButtons({ saving, onSave, onCancel, onDelete, deleting }: 
   deleting?: boolean;
 }) {
   return <div className="flex items-center gap-2">
-    <button type="button" title="Save" onClick={onSave} disabled={saving} className="rounded-md bg-teal-700 p-1.5 text-white hover:bg-teal-800 disabled:opacity-50"><Save className="h-4 w-4" /></button>
-    {onDelete ? <button type="button" title="Delete" onClick={onDelete} disabled={saving || deleting} className="rounded-md border border-rose-200 p-1.5 text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="h-4 w-4" /></button> : null}
-    <button type="button" title="Cancel" onClick={onCancel} disabled={saving} className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-50"><X className="h-4 w-4" /></button>
+    <button type="button" title="Enregistrer" onClick={onSave} disabled={saving} className="rounded-md bg-teal-700 p-1.5 text-white hover:bg-teal-800 disabled:opacity-50"><Save className="h-4 w-4" /></button>
+    {onDelete ? <button type="button" title="Supprimer" onClick={onDelete} disabled={saving || deleting} className="rounded-md border border-rose-200 p-1.5 text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="h-4 w-4" /></button> : null}
+    <button type="button" title="Annuler" onClick={onCancel} disabled={saving} className="rounded-md border border-slate-300 p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-50"><X className="h-4 w-4" /></button>
   </div>;
 }
 

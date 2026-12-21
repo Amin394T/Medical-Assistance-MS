@@ -19,7 +19,7 @@ export default async function MedicalRecordDetailsPage({ params }: {
 }) {
 	const { id } = await params;
 	const recordId = Number(id);
-	if (!Number.isInteger(recordId) || recordId < 1) return <Message message="Record not found." />;
+	if (!Number.isInteger(recordId) || recordId < 1) return <Message message="Dossier médical introuvable." />;
 
 	const [record, services, certificates, documents, providers, serviceTypes, jobs, accidentCauses, policies] = await Promise.all([
 		getMedicalRecord(recordId),
@@ -32,13 +32,13 @@ export default async function MedicalRecordDetailsPage({ params }: {
 		listAccidentCauses(),
 		listInsurancePolicies(),
 	]);
-	if (!record) return <Message message="Record Not Found." />;
+	if (!record) return <Message message="Dossier Médical Introuvable." />;
 
 	const reference = formatMedicalRecordReference(record.accidentType, record.reference);
 	return (
 		<section className="min-h-screen bg-[#f7f8fa] px-6 py-8 lg:px-10">
 			<div className="mx-auto max-w-6xl">
-				<PageHeader section="Medical record" title={reference} icon={<ClipboardPen />} />
+				<PageHeader section="Dossier Médical" title={reference} icon={<ClipboardPen />} />
 
 				<MedicalRecordEditForm
 					record={record}

@@ -7,7 +7,7 @@ import { db } from "../index";
 import { getGridPage } from "../library/gridList";
 import { insurancePolicies, insuranceCoverages, insuranceProviders, medicalRecords } from "../schemas";
 import type { NewMedicalRecord, SetMedicalRecord } from "../schemas";
-import type { MedicalRecordListOptions, MedicalRecordSortKey } from "../library/medicalRecordListTypes";
+import type { MedicalRecordFilters, MedicalRecordListOptions, MedicalRecordSortKey } from "../library/medicalRecordListTypes";
 import { normalizeEmployeeName } from "../library/policyEmployeeNames";
 import {
   medicalRecordCreateSchema,
@@ -19,41 +19,7 @@ import {
 export async function listMedicalRecords(options: MedicalRecordListOptions = {}) {
   options = medicalRecordListOptionsSchema.parse(options);
   const insuranceCompany = alias(insuranceProviders, "insuranceCompany");
-  const filters = options.filters;
-  const conditions = [];
-  const policyFilter = filters?.policyNumber.trim();
-  const companyFilter = filters?.clientCompany.trim();
-  const referenceFilter = filters?.referenceNumber.trim();
-  const victimFilter = filters?.victimName.trim();
-  const nationalIdFilter = filters?.victimNationalId.trim();
-  const managerFilter = filters?.manager.trim();
-  if (policyFilter) {
-    conditions.push(sql`instr(lower(${insurancePolicies.policyNumber}), lower(${policyFilter})) > 0`);
-  }
-  if (companyFilter) {
-    conditions.push(sql`instr(lower(${insurancePolicies.clientCompany}), lower(${companyFilter})) > 0`);
-  }
-  if (referenceFilter) {
-    const formattedReference = sql`upper(${medicalRecords.accidentType} || '-' || substr(printf('%08d', ${medicalRecords.reference}), 1, 6) || '-' || substr(printf('%08d', ${medicalRecords.reference}), 7, 2))`;
-    conditions.push(sql`instr(${formattedReference}, upper(${referenceFilter})) > 0`);
-  }
-  if (victimFilter) {
-    const victimName = sql`coalesce(${medicalRecords.victimFirstName}, '') || ' ' || coalesce(${medicalRecords.victimLastName}, '')`;
-    conditions.push(sql`instr(lower(${victimName}), lower(${victimFilter})) > 0`);
-  }
-  if (nationalIdFilter) {
-    conditions.push(sql`instr(lower(coalesce(${medicalRecords.victimNationalId}, '')), lower(${nationalIdFilter})) > 0`);
-  }
-  if (managerFilter) {
-    conditions.push(sql`instr(lower(${medicalRecords.manager}), lower(${managerFilter})) > 0`);
-  }
-  const status = getRecordStatusCode(filters?.recordStatus);
-  if (status) conditions.push(eq(medicalRecords.status, status));
-  const accidentFrom = parseDateBoundary(filters?.accidentFrom, "00:00:00");
-  const accidentTo = parseDateBoundary(filters?.accidentTo, "23:59:59.999");
-  if (accidentFrom) conditions.push(gte(medicalRecords.accidentDate, accidentFrom));
-  if (accidentTo) conditions.push(lte(medicalRecords.accidentDate, accidentTo));
-  const condition = and(...conditions);
+  const condition = getMedicalRecordListCondition(options.filters);
 
   const [countRow] = await db
     .select({ total: count() })
@@ -66,27 +32,7 @@ export async function listMedicalRecords(options: MedicalRecordListOptions = {})
   const sort = isMedicalRecordSortKey(options.sort) ? options.sort : "accidentDate";
   const sortColumn = getMedicalRecordSortColumn(sort, insuranceCompany);
   const orderBy = options.sortDesc === false ? asc(sortColumn) : desc(sortColumn);
-  const rows = await db
-    .select({
-      id: medicalRecords.id,
-      reference: medicalRecords.reference,
-      type: medicalRecords.accidentType,
-      policyId: medicalRecords.policyId,
-      policy: insurancePolicies.policyNumber,
-      clientCompany: insurancePolicies.clientCompany,
-      insuranceCompany: insuranceCompany.label,
-      victimNameFirst: medicalRecords.victimFirstName,
-      victimNameLast: medicalRecords.victimLastName,
-      victimNationalId: medicalRecords.victimNationalId,
-      accidentDate: medicalRecords.accidentDate,
-      status: medicalRecords.status,
-      manager: medicalRecords.manager,
-      lastUpdated: medicalRecords.lastUpdated,
-      lastUpdater: medicalRecords.lastUpdater,
-    })
-    .from(medicalRecords)
-    .leftJoin(insurancePolicies, eq(medicalRecords.policyId, insurancePolicies.id))
-    .leftJoin(insuranceCompany, eq(insurancePolicies.insuranceProviderId, insuranceCompany.id))
+  const rows = await getMedicalRecordListQuery(insuranceCompany)
     .where(condition)
     .orderBy(orderBy, asc(medicalRecords.id))
     .limit(pageSize)
@@ -105,16 +51,17 @@ export async function listMedicalRecords(options: MedicalRecordListOptions = {})
 }
 
 export async function listAllMedicalRecords(filters: NonNullable<MedicalRecordListOptions["filters"]>) {
-  const firstPage = await listMedicalRecords({ page: 1, pageSize: 100, filters });
-  const records = [...firstPage.records];
-  const pageCount = Math.ceil(firstPage.totalCount / firstPage.pageSize);
+  const validatedFilters = medicalRecordListOptionsSchema.parse({ filters }).filters;
+  const insuranceCompany = alias(insuranceProviders, "insuranceCompany");
+  const rows = await getMedicalRecordListQuery(insuranceCompany)
+    .where(getMedicalRecordListCondition(validatedFilters))
+    .orderBy(desc(medicalRecords.accidentDate), asc(medicalRecords.id));
 
-  for (let page = 2; page <= pageCount; page += 1) {
-    const result = await listMedicalRecords({ page, pageSize: firstPage.pageSize, filters });
-    records.push(...result.records);
-  }
-
-  return records;
+  return rows.map((row) => ({
+    ...row,
+    victimName: [row.victimNameFirst, row.victimNameLast].filter(Boolean).join(" "),
+    status: getRecordStatusLabel(row.status),
+  }));
 }
 
 export async function getMedicalRecord(id: number) {
@@ -342,6 +289,67 @@ function getRecordStatusCode(label: string | undefined) {
     case "Abandoned": return "ABN" as const;
     default: return undefined;
   }
+}
+
+function getMedicalRecordListCondition(filters: MedicalRecordFilters | undefined) {
+  const conditions = [];
+  const policyFilter = filters?.policyNumber.trim();
+  const companyFilter = filters?.clientCompany.trim();
+  const referenceFilter = filters?.referenceNumber.trim();
+  const victimFilter = filters?.victimName.trim();
+  const nationalIdFilter = filters?.victimNationalId.trim();
+  const managerFilter = filters?.manager.trim();
+  if (policyFilter) {
+    conditions.push(sql`instr(lower(${insurancePolicies.policyNumber}), lower(${policyFilter})) > 0`);
+  }
+  if (companyFilter) {
+    conditions.push(sql`instr(lower(${insurancePolicies.clientCompany}), lower(${companyFilter})) > 0`);
+  }
+  if (referenceFilter) {
+    const formattedReference = sql`upper(${medicalRecords.accidentType} || '-' || substr(printf('%08d', ${medicalRecords.reference}), 1, 6) || '-' || substr(printf('%08d', ${medicalRecords.reference}), 7, 2))`;
+    conditions.push(sql`instr(${formattedReference}, upper(${referenceFilter})) > 0`);
+  }
+  if (victimFilter) {
+    const victimName = sql`coalesce(${medicalRecords.victimFirstName}, '') || ' ' || coalesce(${medicalRecords.victimLastName}, '')`;
+    conditions.push(sql`instr(lower(${victimName}), lower(${victimFilter})) > 0`);
+  }
+  if (nationalIdFilter) {
+    conditions.push(sql`instr(lower(coalesce(${medicalRecords.victimNationalId}, '')), lower(${nationalIdFilter})) > 0`);
+  }
+  if (managerFilter) {
+    conditions.push(sql`instr(lower(${medicalRecords.manager}), lower(${managerFilter})) > 0`);
+  }
+  const status = getRecordStatusCode(filters?.recordStatus);
+  if (status) conditions.push(eq(medicalRecords.status, status));
+  const accidentFrom = parseDateBoundary(filters?.accidentFrom, "00:00:00");
+  const accidentTo = parseDateBoundary(filters?.accidentTo, "23:59:59.999");
+  if (accidentFrom) conditions.push(gte(medicalRecords.accidentDate, accidentFrom));
+  if (accidentTo) conditions.push(lte(medicalRecords.accidentDate, accidentTo));
+  return and(...conditions);
+}
+
+function getMedicalRecordListQuery(insuranceCompany: ReturnType<typeof alias>) {
+  return db
+    .select({
+      id: medicalRecords.id,
+      reference: medicalRecords.reference,
+      type: medicalRecords.accidentType,
+      policyId: medicalRecords.policyId,
+      policy: insurancePolicies.policyNumber,
+      clientCompany: insurancePolicies.clientCompany,
+      insuranceCompany: insuranceCompany.label,
+      victimNameFirst: medicalRecords.victimFirstName,
+      victimNameLast: medicalRecords.victimLastName,
+      victimNationalId: medicalRecords.victimNationalId,
+      accidentDate: medicalRecords.accidentDate,
+      status: medicalRecords.status,
+      manager: medicalRecords.manager,
+      lastUpdated: medicalRecords.lastUpdated,
+      lastUpdater: medicalRecords.lastUpdater,
+    })
+    .from(medicalRecords)
+    .leftJoin(insurancePolicies, eq(medicalRecords.policyId, insurancePolicies.id))
+    .leftJoin(insuranceCompany, eq(insurancePolicies.insuranceProviderId, insuranceCompany.id));
 }
 
 function isMedicalRecordSortKey(value: unknown): value is MedicalRecordSortKey {

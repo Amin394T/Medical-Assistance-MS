@@ -80,7 +80,7 @@ export function InvoiceSettlementForm({ providers, services: initialServices, se
       setServiceRows(result.rows);
       setServicePage({ page: result.page, pageSize: result.pageSize, totalCount: result.totalCount });
     } catch (error) {
-      if (request === requestId.current) notifyError(error, "Services could not be loaded.");
+      if (request === requestId.current) notifyError(error, "Les prestations n'ont pas pu être chargées.");
     } finally {
       if (request === requestId.current) setLoadingServices(false);
     }
@@ -117,30 +117,30 @@ export function InvoiceSettlementForm({ providers, services: initialServices, se
       };
       if (settlement) {
         const updated = await updateInvoiceSettlement(settlement.id, input);
-        if (!updated) throw new Error("Invoice settlement not found.");
+        if (!updated) throw new Error("Règlement de facture introuvable.");
       } else {
         await createInvoiceSettlement(input);
       }
-      notify(settlement ? "Settlement updated." : "Settlement created.");
+      notify(settlement ? "Règlement mis à jour." : "Règlement créé.");
       router.refresh();
     } catch (caught) {
-      notifyError(caught, "The settlement could not be saved.");
+      notifyError(caught, "Le règlement n'a pas pu être enregistré.");
     } finally {
       setPending(false);
     }
   };
 
   const remove = async () => {
-    if (!settlement || settlement.settled || !window.confirm("Delete this settlement?")) return;
+    if (!settlement || settlement.settled || !window.confirm("Supprimer ce règlement ?")) return;
     setPending(true);
     try {
       const deleted = await deleteInvoiceSettlement(settlement.id);
-      if (!deleted) throw new Error("Invoice settlement not found.");
-      notify("Settlement deleted.");
+      if (!deleted) throw new Error("Règlement de facture introuvable.");
+      notify("Règlement supprimé.");
       router.push("/billing/settlements");
       router.refresh();
     } catch (caught) {
-      notifyError(caught, "The settlement could not be deleted.");
+      notifyError(caught, "Le règlement n'a pas pu être supprimé.");
     } finally {
       setPending(false);
     }
@@ -149,33 +149,33 @@ export function InvoiceSettlementForm({ providers, services: initialServices, se
   return <form onSubmit={submit} className="space-y-5">
     <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-      <label className="block"><FieldLabel>Service Provider</FieldLabel><select required value={providerId} disabled={Boolean(settlement)} onChange={(event) => { setProviderId(event.target.value); setSelectedIds([]); setSelectedServices({}); }} className={inputClass}><option value="">Select a provider</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
-      <label className="block"><FieldLabel>Reception Date</FieldLabel><input type="date" defaultValue={settlement?.receptionDate ? toDateInputValue(settlement.receptionDate) : toDateInputValue(new Date())} readOnly={Boolean(settlement)} className={inputClass} /></label>
-      <ReadOnlyField label="Total Amount" value={total.toFixed(2)} />
-      <label className="block"><FieldLabel>Payment Mode</FieldLabel><select value={paymentMode} onChange={(event) => setPaymentMode(event.target.value as typeof paymentMode)} className={inputClass}>{paymentModes.map((mode) => <option key={mode.value} value={mode.value}>{mode.label}</option>)}</select></label>
-      <label className="block"><FieldLabel>Payment Reference</FieldLabel><input value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)} className={inputClass} /></label>
-      <label className="block"><FieldLabel>Bank</FieldLabel><input value={bank} onChange={(event) => setBank(event.target.value)} className={inputClass} /></label>
-      <label className="flex items-center gap-2 self-end pb-3 text-sm font-medium text-slate-700"><input type="checkbox" checked={settled} disabled={Boolean(settlement?.settled)} onChange={(event) => setSettled(event.target.checked)} className="h-4 w-4 accent-teal-700" />Settled</label>
-      <label className="block"><FieldLabel>Settlement Date</FieldLabel><input type="date" value={settlementDate} disabled={!settled || Boolean(settlement?.settled)} onChange={(event) => setSettlementDate(event.target.value)} className={inputClass} /></label>
+      <label className="block"><FieldLabel>Prestataire de Soins</FieldLabel><select required value={providerId} disabled={Boolean(settlement)} onChange={(event) => { setProviderId(event.target.value); setSelectedIds([]); setSelectedServices({}); }} className={inputClass}><option value="">Sélectionner un Prestataire</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
+      <label className="block"><FieldLabel>Date de Réception</FieldLabel><input type="date" defaultValue={settlement?.receptionDate ? toDateInputValue(settlement.receptionDate) : toDateInputValue(new Date())} readOnly={Boolean(settlement)} className={inputClass} /></label>
+      <ReadOnlyField label="Montant à Payer" value={total.toFixed(2)} />
+      <label className="block"><FieldLabel>Mode de Paiement</FieldLabel><select value={paymentMode} onChange={(event) => setPaymentMode(event.target.value as typeof paymentMode)} className={inputClass}>{paymentModes.map((mode) => <option key={mode.value} value={mode.value}>{mode.label}</option>)}</select></label>
+      <label className="block"><FieldLabel>Référence de Paiement</FieldLabel><input value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)} className={inputClass} /></label>
+      <label className="block"><FieldLabel>Banque</FieldLabel><input value={bank} onChange={(event) => setBank(event.target.value)} className={inputClass} /></label>
+      <label className="flex items-center gap-2 self-end pb-3 text-sm font-medium text-slate-700"><input type="checkbox" checked={settled} disabled={Boolean(settlement?.settled)} onChange={(event) => setSettled(event.target.checked)} className="h-4 w-4 accent-teal-700" />Réglé</label>
+      <label className="block"><FieldLabel>Date de Règlement</FieldLabel><input type="date" value={settlementDate} disabled={!settled || Boolean(settlement?.settled)} onChange={(event) => setSettlementDate(event.target.value)} className={inputClass} /></label>
       </div>
     </section>
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="px-5 py-5">
-        <h2 className="text-xl font-bold text-teal-800">Services</h2>
+        <h2 className="text-xl font-bold text-teal-800">Prestations</h2>
       </div>
       <div className="overflow-x-auto"><table className="w-full min-w-200 border-collapse text-left text-sm">
-        <thead className="border-y border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500"><tr>{settlement ? null : <th className="px-5 py-3 font-semibold">Select</th>}<th className="px-5 py-3 font-semibold">Service Type</th><th className="px-5 py-3 font-semibold">Provider</th><th className="px-5 py-3 font-semibold">Date</th><th className="px-5 py-3 font-semibold">Payment Amount</th><th className="px-5 py-3 font-semibold">Billing Amount</th><th className="px-5 py-3 font-semibold">Tax Rate</th></tr></thead>
+        <thead className="border-y border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500"><tr>{settlement ? null : <th className="px-5 py-3 font-semibold">Sélectionner</th>}<th className="px-5 py-3 font-semibold">Type de Prestation</th><th className="px-5 py-3 font-semibold">Prestataire</th><th className="px-5 py-3 font-semibold">Date</th><th className="px-5 py-3 font-semibold">Montant à Payer</th><th className="px-5 py-3 font-semibold">Montant à Facturer</th><th className="px-5 py-3 font-semibold">Taux de Taxe</th></tr></thead>
         <tbody className="divide-y divide-slate-100">{visibleServices.map((service) => <tr key={service.id} className="transition-colors hover:bg-teal-50/40">
           {settlement ? null : <td className="px-5 py-4"><input type="checkbox" checked={selectedIds.includes(service.id)} onChange={(event) => toggle(service, event.target.checked)} className="h-4 w-4 accent-teal-700" /></td>}
           <td className="whitespace-nowrap px-5 py-4">{service.serviceType}</td><td className="whitespace-nowrap px-5 py-4">{service.serviceProvider}</td><td className="whitespace-nowrap px-5 py-4">{formatDate(service.date)}</td><td className="whitespace-nowrap px-5 py-4">{service.paymentAmount.toFixed(2)}</td><td className="whitespace-nowrap px-5 py-4">{service.billingAmount.toFixed(2)}</td><td className="whitespace-nowrap px-5 py-4">{service.taxRate}</td>
         </tr>)}
-        {!visibleServices.length ? <tr><td colSpan={settlement ? 6 : 7} className="px-5 py-12 text-center text-sm text-slate-500">{loadingServices ? "Loading services..." : providerId ? "No services are available for this provider." : "Select a service provider to view services."}</td></tr> : null}</tbody>
+        {!visibleServices.length ? <tr><td colSpan={settlement ? 6 : 7} className="px-5 py-12 text-center text-sm text-slate-500">{loadingServices ? "Chargement des Prestations..." : providerId ? "Aucune prestation disponible pour ce prestataire." : "Sélectionnez un prestataire pour afficher les prestations."}</td></tr> : null}</tbody>
       </table></div>
       <ClientServerPagination page={servicePage.page} pageSize={servicePage.pageSize} totalCount={servicePage.totalCount} pending={loadingServices} onPageChange={(page) => void loadServicesPage(page)} />
     </section>
     <div className="flex flex-wrap items-center justify-between gap-3">
-      {settlement && !settlement.settled ? <button type="button" onClick={() => void remove()} disabled={pending} className="inline-flex items-center gap-2 rounded-lg border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="h-4 w-4" />Delete Settlement</button> : <span />}
-      <button type="submit" disabled={pending || loadingServices || !selectedIds.length} className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">{pending ? "Saving..." : settlement ? "Save Changes" : "Create Settlement"}</button>
+      {settlement && !settlement.settled ? <button type="button" onClick={() => void remove()} disabled={pending} className="inline-flex items-center gap-2 rounded-lg border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="h-4 w-4" />Supprimer le Règlement</button> : <span />}
+      <button type="submit" disabled={pending || loadingServices || !selectedIds.length} className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">{pending ? "Enregistrement..." : settlement ? "Enregistrer les Modifications" : "Créer le Règlement"}</button>
     </div>
   </form>;
 }

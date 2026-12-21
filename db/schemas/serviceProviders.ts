@@ -5,7 +5,7 @@ export const serviceProviders = sqliteTable("service_providers", {
   label: text("label").notNull().unique(),
   profile: text("profile").notNull(),
   contactName: text("contact_name"),
-  phone: text("phone").notNull(),
+  phone: text("phone"),
   email: text("email"),
 });
 

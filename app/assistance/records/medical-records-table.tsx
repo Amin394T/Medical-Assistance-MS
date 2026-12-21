@@ -37,15 +37,15 @@ const features = tableFeatures({
 const columnHelper = createColumnHelper<typeof features, MedicalRecordListItem>();
 
 const columns = columnHelper.columns([
-  columnHelper.accessor("reference", { header: "Reference", cell: ({ row, getValue }) => <Link href={`/assistance/records/${row.original.id}`} className="font-semibold text-teal-800 hover:underline">{formatMedicalRecordReference(row.original.type, getValue())}</Link> }),
-  columnHelper.accessor("policy", { header: "Policy Number", cell: ({ getValue }) => getValue() ?? "—" }),
-  columnHelper.accessor("clientCompany", { header: "Client Company", cell: ({ getValue }) => getValue() ?? "—" }),
-  columnHelper.accessor("insuranceCompany", { header: "Insurance Company", cell: ({ getValue }) => getValue() ?? "—" }),
-  columnHelper.accessor("victimName", { header: "Victim Name", cell: ({ getValue }) => <span className="text-slate-800">{getValue()}</span> }),
-  columnHelper.accessor("victimNationalId", { header: "Victim National ID" }),
-  columnHelper.accessor("accidentDate", { header: "Accident Date", sortFn: "datetime", cell: ({ getValue }) => formatDateTime(getValue()) }),
-  columnHelper.accessor("status", { header: "Status", cell: ({ getValue }) => <StatusBadge value={getValue()} /> }),
-  columnHelper.accessor("manager", { header: "Manager", sortFn: "text" }),
+  columnHelper.accessor("reference", { header: "Référence", cell: ({ row, getValue }) => <Link href={`/assistance/records/${row.original.id}`} className="font-semibold text-teal-800 hover:underline">{formatMedicalRecordReference(row.original.type, getValue())}</Link> }),
+  columnHelper.accessor("policy", { header: "Numéro de Police", cell: ({ getValue }) => getValue() ?? "—" }),
+  columnHelper.accessor("clientCompany", { header: "Société Cliente", cell: ({ getValue }) => getValue() ?? "—" }),
+  columnHelper.accessor("insuranceCompany", { header: "Compagnie d'Assurance", cell: ({ getValue }) => getValue() ?? "—" }),
+  columnHelper.accessor("victimName", { header: "Nom de la Victime", cell: ({ getValue }) => <span className="text-slate-800">{getValue()}</span> }),
+  columnHelper.accessor("victimNationalId", { header: "Carte Nationale de la Victime" }),
+  columnHelper.accessor("accidentDate", { header: "Date de l'Accident", sortFn: "datetime", cell: ({ getValue }) => formatDateTime(getValue()) }),
+  columnHelper.accessor("status", { header: "Statut", cell: ({ getValue }) => <StatusBadge value={getValue()} /> }),
+  columnHelper.accessor("manager", { header: "Gestionnaire", sortFn: "text" }),
 ]);
 
 type MedicalRecordsTableProps = MedicalRecordListPage;
@@ -96,7 +96,7 @@ export function MedicalRecordsTable({ records, totalCount, page, pageSize, filte
     setExporting(true);
     try {
       const allRecords = await listAllMedicalRecords(initialFilters);
-      downloadCsvFile("medical-records.csv", ["Reference", "Policy Number", "Client Company", "Insurance Company", "Victim Name", "Victim National ID", "Accident Date", "Status", "Manager"], allRecords.map((record) => [
+      downloadCsvFile("medical-records.csv", ["Référence", "Numéro de Police", "Société Cliente", "Compagnie d'Assurance", "Nom de la Victime", "Carte Nationale de la Victime", "Date de l'Accident", "Statut", "Gestionnaire"], allRecords.map((record) => [
         formatMedicalRecordReference(record.type, record.reference),
         record.policy,
         record.clientCompany,
@@ -104,11 +104,11 @@ export function MedicalRecordsTable({ records, totalCount, page, pageSize, filte
         record.victimName,
         record.victimNationalId,
         formatDateTime(record.accidentDate),
-        record.status,
+        recordStatusLabels[record.status] ?? record.status,
         record.manager,
       ]));
     } catch (error) {
-      notifyError(error, "Medical records could not be exported.");
+      notifyError(error, "Les dossiers médicaux n'ont pas pu être exportés.");
     } finally {
       setExporting(false);
     }
@@ -123,32 +123,32 @@ export function MedicalRecordsTable({ records, totalCount, page, pageSize, filte
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="flex items-end">
             <div className="flex flex-wrap items-end gap-3 p-5">
-              <FilterInput label="Reference" value={filters.referenceNumber} onChange={(value) => updateFilter("referenceNumber", value)} onApply={applyFilters} />
-              <FilterInput label="Policy Number" value={filters.policyNumber} onChange={(value) => updateFilter("policyNumber", value)} onApply={applyFilters} />
-              <FilterInput label="Client Company" value={filters.clientCompany} onChange={(value) => updateFilter("clientCompany", value)} onApply={applyFilters} />
-              <FilterInput label="Victim Name" value={filters.victimName} onChange={(value) => updateFilter("victimName", value)} onApply={applyFilters} />
-              <FilterInput label="Victim National ID" value={filters.victimNationalId} onChange={(value) => updateFilter("victimNationalId", value)} onApply={applyFilters} />
-              <FilterInput label="Manager" value={filters.manager} onChange={(value) => updateFilter("manager", value)} onApply={applyFilters} />
-              <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Status</span><select value={filters.recordStatus} onChange={(event) => applyFilterChange("recordStatus", event.target.value)} className={filterClass}><option value="">All statuses</option>{["In Progress", "Disputed", "Rejected", "Closed", "Abandoned"].map((status) => <option key={status} value={status}>{status}</option>)}</select></label>
-              <div className="w-full max-w-72"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Accident Date</span><div className="grid grid-cols-2 gap-2"><input type="date" value={filters.accidentFrom} onChange={(event) => applyFilterChange("accidentFrom", event.target.value)} className={filterClass} /><input type="date" value={filters.accidentTo} onChange={(event) => applyFilterChange("accidentTo", event.target.value)} className={filterClass} /></div></div>
+              <FilterInput label="Référence" value={filters.referenceNumber} onChange={(value) => updateFilter("referenceNumber", value)} onApply={applyFilters} />
+              <FilterInput label="Numéro de Police" value={filters.policyNumber} onChange={(value) => updateFilter("policyNumber", value)} onApply={applyFilters} />
+              <FilterInput label="Société Cliente" value={filters.clientCompany} onChange={(value) => updateFilter("clientCompany", value)} onApply={applyFilters} />
+              <FilterInput label="Nom de la Victime" value={filters.victimName} onChange={(value) => updateFilter("victimName", value)} onApply={applyFilters} />
+              <FilterInput label="Carte Nationale" value={filters.victimNationalId} onChange={(value) => updateFilter("victimNationalId", value)} onApply={applyFilters} />
+              <FilterInput label="Gestionnaire" value={filters.manager} onChange={(value) => updateFilter("manager", value)} onApply={applyFilters} />
+              <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Statut</span><select value={filters.recordStatus} onChange={(event) => applyFilterChange("recordStatus", event.target.value)} className={filterClass}><option value="">Tous les Statuts</option>{Object.entries(recordStatusLabels).map(([status, label]) => <option key={status} value={status}>{label}</option>)}</select></label>
+              <div className="w-full max-w-72"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Date de l&apos;Accident</span><div className="grid grid-cols-2 gap-2"><input type="date" value={filters.accidentFrom} onChange={(event) => applyFilterChange("accidentFrom", event.target.value)} className={filterClass} /><input type="date" value={filters.accidentTo} onChange={(event) => applyFilterChange("accidentTo", event.target.value)} className={filterClass} /></div></div>
             </div>
-            <div className="flex gap-2 h-fit p-5"><button type="button" onClick={() => void exportRows()} disabled={exporting} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700 disabled:opacity-50"><Download className="h-3.5 w-3.5"/>Download</button><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5"/>Reset</button></div>
+            <div className="flex gap-2 h-fit p-5"><button type="button" onClick={() => void exportRows()} disabled={exporting} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700 disabled:opacity-50"><Download className="h-3.5 w-3.5"/>Télécharger</button><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5"/>Réinitialiser</button></div>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-312.5 border-collapse text-left text-sm">
               <thead className="bg-slate-50 border-y border-slate-200 text-xs uppercase tracking-wide text-slate-500">{table.getHeaderGroups().map((headerGroup) => <tr key={headerGroup.id}>{headerGroup.headers.map((header) => { const sorted = header.column.getIsSorted(); return <th key={header.id} className="whitespace-nowrap px-5 py-3 font-semibold">{header.isPlaceholder ? null : <button type="button" onClick={() => toggleSort(header.column.id)} className="inline-flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-teal-500"><table.FlexRender header={header} /><SortIcon direction={sorted} /></button>}</th>; })}</tr>)}</thead>
-              <tbody className="divide-y divide-slate-100">{table.getRowModel().rows.length === 0 ? <tr><td colSpan={columns.length} className="px-5 py-16 text-center text-sm text-slate-500">No Medical Records.</td></tr> : table.getRowModel().rows.map((row) => <tr key={row.id} className="transition-colors hover:bg-teal-50/40">{row.getAllCells().map((cell) => <td key={cell.id} className="whitespace-nowrap px-5 py-4"><table.FlexRender cell={cell} /></td>)}</tr>)}</tbody>
+              <tbody className="divide-y divide-slate-100">{table.getRowModel().rows.length === 0 ? <tr><td colSpan={columns.length} className="px-5 py-16 text-center text-sm text-slate-500">Aucun Dossier Médical.</td></tr> : table.getRowModel().rows.map((row) => <tr key={row.id} className="transition-colors hover:bg-teal-50/40">{row.getAllCells().map((cell) => <td key={cell.id} className="whitespace-nowrap px-5 py-4"><table.FlexRender cell={cell} /></td>)}</tr>)}</tbody>
             </table>
           </div>
           <div className="flex flex-col gap-3 border-t border-slate-200 px-5 py-4 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-end">
             <div className="flex items-center gap-3">
               {page > 1
-                ? <Link href={buildListHref(pathname, initialFilters, page - 1, sortBy, sortDescending)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold hover:border-teal-300 hover:text-teal-700">Previous</Link>
+                ? <Link href={buildListHref(pathname, initialFilters, page - 1, sortBy, sortDescending)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold hover:border-teal-300 hover:text-teal-700"><ChevronLeft className="h-4 w-4" /></Link>
                 : <span  className="rounded-lg border border-slate-100 px-3 py-2 text-xs font-semibold text-slate-400"><ChevronLeft className="h-4 w-4" /></span>}
               <span>Page {page} / {pageCount}</span>
               {page < pageCount
-                ? <Link href={buildListHref(pathname, initialFilters, page + 1, sortBy, sortDescending)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold hover:border-teal-300 hover:text-teal-700">Next</Link>
+                ? <Link href={buildListHref(pathname, initialFilters, page + 1, sortBy, sortDescending)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold hover:border-teal-300 hover:text-teal-700"><ChevronRight className="h-4 w-4" /></Link>
                 : <span  className="rounded-lg border border-slate-100 px-3 py-2 text-xs font-semibold text-slate-400"><ChevronRight className="h-4 w-4" /></span>}
             </div>
           </div>
@@ -156,7 +156,7 @@ export function MedicalRecordsTable({ records, totalCount, page, pageSize, filte
   );
 }
 
-function FilterInput({ label, value, onChange, onApply }: { label: string; value: string; onChange: (value: string) => void; onApply: () => void }) { return <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">{label}</span><input value={value} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); onApply(); } }} className={filterClass} placeholder="Any" /></label>; }
+function FilterInput({ label, value, onChange, onApply }: { label: string; value: string; onChange: (value: string) => void; onApply: () => void }) { return <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">{label}</span><input value={value} onChange={(event) => onChange(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); onApply(); } }} className={filterClass} placeholder="Tous" /></label>; }
 
 function buildListHref(pathname: string, filters: MedicalRecordFilters, page: number, sort: string, sortDesc: boolean) {
   const params = new URLSearchParams();
@@ -180,7 +180,15 @@ function StatusBadge({ value }: { value: string }) {
     Closed: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
     Abandoned: "bg-slate-100 text-slate-700 ring-slate-500/20",
   };
-  return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${colors[value] ?? "bg-slate-100 text-slate-700 ring-slate-500/20"}`}>{value}</span>;
+  return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${colors[value] ?? "bg-slate-100 text-slate-700 ring-slate-500/20"}`}>{recordStatusLabels[value] ?? value}</span>;
 }
+
+const recordStatusLabels: Record<string, string> = {
+  "In Progress": "En Cours",
+  Disputed: "Contesté",
+  Rejected: "Rejeté",
+  Closed: "Clôturé",
+  Abandoned: "Abandonné",
+};
 
 const filterClass = "h-9 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-800 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-100";

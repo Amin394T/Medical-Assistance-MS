@@ -33,15 +33,15 @@ const features = tableFeatures({
 
 const columnHelper = createColumnHelper<typeof features, SettlementRow>();
 const columns = columnHelper.columns([
-  columnHelper.accessor("reference", { header: "Reference" }),
-  columnHelper.accessor("serviceProvider", { header: "Service Provider", sortFn: "text" }),
-  columnHelper.accessor("receptionDate", { header: "Reception Date", sortFn: "datetime" }),
-  columnHelper.accessor("totalAmount", { header: "Total Amount" }),
-  columnHelper.accessor("paymentMode", { header: "Payment Mode", sortFn: "text" }),
-  columnHelper.accessor("paymentReference", { header: "Payment Reference", sortFn: "text" }),
-  columnHelper.accessor("bank", { header: "Bank", sortFn: "text" }),
-  columnHelper.accessor("settled", { header: "Settled" }),
-  columnHelper.accessor("settlementDate", { header: "Settlement Date", sortFn: "datetime" }),
+  columnHelper.accessor("reference", { header: "Référence" }),
+  columnHelper.accessor("serviceProvider", { header: "Prestataire de Soins", sortFn: "text" }),
+  columnHelper.accessor("receptionDate", { header: "Date de Réception", sortFn: "datetime" }),
+  columnHelper.accessor("totalAmount", { header: "Montant à Payer" }),
+  columnHelper.accessor("paymentMode", { header: "Mode de Paiement", sortFn: "text" }),
+  columnHelper.accessor("paymentReference", { header: "Référence de Paiement", sortFn: "text" }),
+  columnHelper.accessor("bank", { header: "Banque", sortFn: "text" }),
+  columnHelper.accessor("settled", { header: "Réglée" }),
+  columnHelper.accessor("settlementDate", { header: "Date de Règlement", sortFn: "datetime" }),
 ]);
 
 const filterClass = "h-9 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-800 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-100";
@@ -70,7 +70,7 @@ export function InvoiceSettlementsTable({ rows, providers, totalCount, page, pag
           (!initialFilters.receptionTo || Boolean(receptionDate && receptionDate <= initialFilters.receptionTo)) &&
           (initialFilters.settled === "" || String(row.settled) === initialFilters.settled);
       });
-      downloadCsvFile("service-settlements.csv", ["Reference", "Service Provider", "Reception Date", "Total Amount", "Payment Mode", "Payment Reference", "Bank", "Settled", "Settlement Date"],
+      downloadCsvFile("reglements-des-prestataires.csv", ["Référence", "Prestataire de Soins", "Date de Réception", "Montant à Payer", "Mode de Paiement", "Référence de Paiement", "Banque", "Réglée", "Date de Règlement"],
         matchingRows.map((row) => [
           formatBillingReference("settlement", row.reference),
           row.serviceProvider,
@@ -79,11 +79,11 @@ export function InvoiceSettlementsTable({ rows, providers, totalCount, page, pag
           formatPaymentMode(row.paymentMode),
           row.paymentReference,
           row.bank,
-          row.settled ? "Yes" : "No",
+          row.settled ? "Oui" : "Non",
           row.settlementDate ? formatDate(row.settlementDate) : "",
         ]));
     } catch (error) {
-      notifyError(error, "Settlements could not be exported.");
+      notifyError(error, "Les règlements n'ont pas pu être exportés.");
     }
   };
   const resetTable = () => {
@@ -99,11 +99,11 @@ export function InvoiceSettlementsTable({ rows, providers, totalCount, page, pag
   };
   return <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
     <div className="flex flex-wrap items-end gap-3 px-5 py-5">
-      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Reference</span><input value={filters.reference} onChange={(event) => setFilters((current) => ({ ...current, reference: event.target.value }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); applyFilters(); } }} className={filterClass} placeholder="Any" /></label>
-      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Service Provider</span><select value={filters.serviceProvider} onChange={(event) => applyFilterChange("serviceProvider", event.target.value)} className={filterClass}><option value="">All providers</option>{providers.map((provider) => <option key={provider} value={provider}>{provider}</option>)}</select></label>
-      <div className="w-full max-w-72"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Reception Date</span><div className="grid grid-cols-2 gap-2"><input type="date" value={filters.receptionFrom} onChange={(event) => applyFilterChange("receptionFrom", event.target.value)} className={filterClass} /><input type="date" value={filters.receptionTo} onChange={(event) => applyFilterChange("receptionTo", event.target.value)} className={filterClass} /></div></div>
-      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Settled</span><select value={filters.settled} onChange={(event) => applyFilterChange("settled", event.target.value)} className={filterClass}><option value="">All</option><option value="true">Yes</option><option value="false">No</option></select></label>
-      <div className="ml-auto flex shrink-0 items-end justify-end gap-2"><button type="button" onClick={exportRows} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><Download className="h-3.5 w-3.5" />Download</button><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5" />Reset</button><Link href="/billing/settlements/new" className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"><SquarePlus className="h-3.5 w-3.5" />New Settlement</Link></div>
+      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Référence</span><input value={filters.reference} onChange={(event) => setFilters((current) => ({ ...current, reference: event.target.value }))} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); applyFilters(); } }} className={filterClass} placeholder="Toutes" /></label>
+      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Prestataire de Soins</span><select value={filters.serviceProvider} onChange={(event) => applyFilterChange("serviceProvider", event.target.value)} className={filterClass}><option value="">Tous les Prestataires</option>{providers.map((provider) => <option key={provider} value={provider}>{provider}</option>)}</select></label>
+      <div className="w-full max-w-72"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Date de Réception</span><div className="grid grid-cols-2 gap-2"><input type="date" value={filters.receptionFrom} onChange={(event) => applyFilterChange("receptionFrom", event.target.value)} className={filterClass} /><input type="date" value={filters.receptionTo} onChange={(event) => applyFilterChange("receptionTo", event.target.value)} className={filterClass} /></div></div>
+      <label className="block w-full max-w-56"><span className="mb-1 block text-[11px] font-semibold text-slate-500">Réglée</span><select value={filters.settled} onChange={(event) => applyFilterChange("settled", event.target.value)} className={filterClass}><option value="">Tout</option><option value="true">Oui</option><option value="false">Non</option></select></label>
+      <div className="ml-auto flex shrink-0 items-end justify-end gap-2"><button type="button" onClick={exportRows} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><Download className="h-3.5 w-3.5" />Télécharger</button><button type="button" onClick={resetTable} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-teal-300 hover:text-teal-700"><RotateCcw className="h-3.5 w-3.5" />Réinitialiser</button><Link href="/billing/settlements/new" className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"><SquarePlus className="h-3.5 w-3.5" />Nouveau Règlement</Link></div>
     </div>
     <div className="overflow-x-auto">
       <table className="w-full min-w-max border-collapse text-left text-sm">
@@ -118,10 +118,10 @@ export function InvoiceSettlementsTable({ rows, providers, totalCount, page, pag
             const statusClass = isSettled
               ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20"
               : "bg-amber-50 text-amber-700 ring-amber-600/20";
-            return <td key={cell.id} className="whitespace-nowrap px-5 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusClass}`}>{isSettled ? "Yes" : "No"}</span></td>;
+            return <td key={cell.id} className="whitespace-nowrap px-5 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusClass}`}>{isSettled ? "Oui" : "Non"}</span></td>;
           }
           return <td key={cell.id} className="whitespace-nowrap px-5 py-4 text-slate-700">{cell.getValue() == null ? "—" : String(cell.getValue())}</td>;
-        })}</tr>) : <tr><td colSpan={columns.length} className="px-5 py-16 text-center text-sm text-slate-500">No settlements match these filters.</td></tr>}</tbody>
+        })}</tr>) : <tr><td colSpan={columns.length} className="px-5 py-16 text-center text-sm text-slate-500">Aucun règlement ne correspond à ces filtres.</td></tr>}</tbody>
       </table>
     </div>
     <ServerGridPagination pathname={pathname} page={page} pageSize={pageSize} totalCount={totalCount} filters={initialFilters} sort={sorting[0]?.id ?? sort} sortDesc={sorting[0]?.desc ?? sortDesc} />

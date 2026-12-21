@@ -1,8 +1,8 @@
 export const paymentModes = [
-  { value: "", label: "Not specified" },
-  { value: "CHQ", label: "Check" },
-  { value: "VRM", label: "Transfer" },
-  { value: "CSH", label: "Cash" },
+  { value: "", label: "Non Précisé" },
+  { value: "CHQ", label: "Chèque" },
+  { value: "VRM", label: "Virement" },
+  { value: "CSH", label: "Espèces" },
 ] as const;
 
 export function formatPaymentMode(value: unknown) {

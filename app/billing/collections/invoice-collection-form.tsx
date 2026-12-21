@@ -90,7 +90,7 @@ export function InvoiceCollectionForm({ providers, availableInvoices = [], avail
       setInvoiceRows(result.rows);
       setInvoicePage({ page: result.page, pageSize: result.pageSize, totalCount: result.totalCount });
     } catch (error) {
-      if (request === requestId.current) notifyError(error, "Invoices could not be loaded.");
+      if (request === requestId.current) notifyError(error, "Les factures n'ont pas pu être chargées.");
     } finally {
       if (request === requestId.current) setLoadingInvoices(false);
     }
@@ -104,7 +104,7 @@ export function InvoiceCollectionForm({ providers, availableInvoices = [], avail
       setCollectionRows(result.rows);
       setCollectionPage({ page: result.page, pageSize: result.pageSize, totalCount: result.totalCount });
     } catch (error) {
-      notifyError(error, "Collection invoices could not be loaded.");
+      notifyError(error, "Les factures de l'encaissement n'ont pas pu être chargées.");
     } finally {
       setLoadingInvoices(false);
     }
@@ -140,30 +140,30 @@ export function InvoiceCollectionForm({ providers, availableInvoices = [], avail
       };
       if (collection) {
         const updated = await updateInvoiceCollection(collection.id, input);
-        if (!updated) throw new Error("Invoice collection not found.");
+        if (!updated) throw new Error("Encaissement de facture introuvable.");
       } else {
         await createInvoiceCollection(input);
       }
-      notify(collection ? "Collection updated." : "Collection created.");
+      notify(collection ? "Encaissement mis à jour." : "Encaissement créé.");
       router.refresh();
     } catch (caught) {
-      notifyError(caught, "The collection could not be saved.");
+      notifyError(caught, "L'encaissement n'a pas pu être enregistré.");
     } finally {
       setPending(false);
     }
   };
 
   const remove = async () => {
-    if (!collection || collection.collected || !window.confirm("Delete this collection?")) return;
+    if (!collection || collection.collected || !window.confirm("Supprimer cet encaissement ?")) return;
     setPending(true);
     try {
       const deleted = await deleteInvoiceCollection(collection.id);
-      if (!deleted) throw new Error("Invoice collection not found.");
-      notify("Collection deleted.");
+      if (!deleted) throw new Error("Encaissement de facture introuvable.");
+      notify("Encaissement supprimé.");
       router.push("/billing/collections");
       router.refresh();
     } catch (caught) {
-      notifyError(caught, "The collection could not be deleted.");
+      notifyError(caught, "L'encaissement n'a pas pu être supprimé.");
     } finally {
       setPending(false);
     }
@@ -172,32 +172,32 @@ export function InvoiceCollectionForm({ providers, availableInvoices = [], avail
   return <form onSubmit={submit} className="space-y-5">
     <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-      <label className="block"><FieldLabel>Insurance Provider</FieldLabel><select required value={providerId} disabled={Boolean(collection)} onChange={(event) => { setProviderId(event.target.value); setSelectedIds([]); setSelectedInvoices({}); }} className={inputClass}><option value="">Select a provider</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
-      <ReadOnlyField label="Request Date" value={formatDate(collection?.requestDate ?? requestDate)} />
-      <ReadOnlyField label="Total Amount" value={total.toFixed(2)} />
-      <label className="block"><FieldLabel>Payment Mode</FieldLabel><select value={paymentMode} onChange={(event) => setPaymentMode(event.target.value as typeof paymentMode)} className={inputClass}>{paymentModes.map((mode) => <option key={mode.value} value={mode.value}>{mode.label}</option>)}</select></label>
-      <label className="block"><FieldLabel>Payment Reference</FieldLabel><input value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)} className={inputClass} /></label>
-      <label className="block"><FieldLabel>Bank</FieldLabel><input value={bank} onChange={(event) => setBank(event.target.value)} className={inputClass} /></label>
-      <label className="flex items-center gap-2 self-end pb-3 text-sm font-medium text-slate-700"><input type="checkbox" checked={collected} disabled={Boolean(collection?.collected)} onChange={(event) => setCollected(event.target.checked)} className="h-4 w-4 accent-teal-700" />Collected</label>
-      <label className="block"><FieldLabel>Collection Date</FieldLabel><input type="date" value={collectionDate} disabled={!collected || Boolean(collection?.collected)} onChange={(event) => setCollectionDate(event.target.value)} className={inputClass} /></label>
+      <label className="block"><FieldLabel>Compagnie d&apos;Assurance</FieldLabel><select required value={providerId} disabled={Boolean(collection)} onChange={(event) => { setProviderId(event.target.value); setSelectedIds([]); setSelectedInvoices({}); }} className={inputClass}><option value="">Sélectionner une Compagnie</option>{providers.map((provider) => <option key={provider.id} value={provider.id}>{provider.label}</option>)}</select></label>
+      <ReadOnlyField label="Date de Demande" value={formatDate(collection?.requestDate ?? requestDate)} />
+      <ReadOnlyField label="Montant à Payer" value={total.toFixed(2)} />
+      <label className="block"><FieldLabel>Mode de Paiement</FieldLabel><select value={paymentMode} onChange={(event) => setPaymentMode(event.target.value as typeof paymentMode)} className={inputClass}>{paymentModes.map((mode) => <option key={mode.value} value={mode.value}>{mode.label}</option>)}</select></label>
+      <label className="block"><FieldLabel>Référence de Paiement</FieldLabel><input value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)} className={inputClass} /></label>
+      <label className="block"><FieldLabel>Banque</FieldLabel><input value={bank} onChange={(event) => setBank(event.target.value)} className={inputClass} /></label>
+      <label className="flex items-center gap-2 self-end pb-3 text-sm font-medium text-slate-700"><input type="checkbox" checked={collected} disabled={Boolean(collection?.collected)} onChange={(event) => setCollected(event.target.checked)} className="h-4 w-4 accent-teal-700" />Encaissée</label>
+      <label className="block"><FieldLabel>Date d&apos;Encaissement</FieldLabel><input type="date" value={collectionDate} disabled={!collected || Boolean(collection?.collected)} onChange={(event) => setCollectionDate(event.target.value)} className={inputClass} /></label>
       </div>
     </section>
 
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-end justify-between gap-4 px-5 py-5">
-        <h2 className="text-xl font-bold text-teal-800">Invoices</h2>
-        {!collection ? <label className="block w-full max-w-sm"><FieldLabel>Medical Record</FieldLabel><input value={recordFilter} onChange={(event) => setRecordFilter(event.target.value)} className={inputClass} /></label> : null}
+        <h2 className="text-xl font-bold text-teal-800">Factures</h2>
+        {!collection ? <label className="block w-full max-w-sm"><FieldLabel>Dossier Médical</FieldLabel><input value={recordFilter} onChange={(event) => setRecordFilter(event.target.value)} className={inputClass} /></label> : null}
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-180 border-collapse text-left text-sm">
           <thead className="border-y border-slate-200 bg-slate-50 text-xs tracking-wide text-slate-500"><tr>
-            {collection ? null : <th className="px-5 py-3 font-semibold">Select</th>}<th className="px-5 py-3 font-semibold">Reference</th><th className="px-5 py-3 font-semibold">Record</th><th className="px-5 py-3 font-semibold">Issue Date</th><th className="px-5 py-3 text-right font-semibold">Total Amount</th>
+            {collection ? null : <th className="px-5 py-3 font-semibold">Sélectionner</th>}<th className="px-5 py-3 font-semibold">Référence</th><th className="px-5 py-3 font-semibold">Dossier</th><th className="px-5 py-3 font-semibold">Date d&apos;Émission</th><th className="px-5 py-3 text-right font-semibold">Montant à Facturer</th>
           </tr></thead>
           <tbody className="divide-y divide-slate-100">{invoices.map((invoice) => <tr key={invoice.id} className="transition-colors hover:bg-teal-50/40">
             {collection ? null : <td className="px-5 py-4"><input type="checkbox" checked={selectedIds.includes(invoice.id)} onChange={(event) => toggleInvoice(invoice, event.target.checked)} className="h-4 w-4 accent-teal-700" /></td>}
             <td className="whitespace-nowrap px-5 py-4">{formatBillingReference("invoice", invoice.reference)}</td><td className="whitespace-nowrap px-5 py-4">{formatMedicalRecordReference(invoice.medicalRecordType, invoice.medicalRecordReference)}</td><td className="whitespace-nowrap px-5 py-4">{formatDate(invoice.issueDate)}</td><td className="whitespace-nowrap px-5 py-4 text-right">{invoice.totalAmount.toFixed(2)}</td>
           </tr>)}
-          {!invoices.length ? <tr><td colSpan={collection ? 4 : 5} className="px-5 py-12 text-center text-sm text-slate-500">{loadingInvoices ? "Loading invoices..." : providerId ? "No invoices are available for this provider." : "Select an insurance provider to see invoices."}</td></tr> : null}</tbody>
+          {!invoices.length ? <tr><td colSpan={collection ? 4 : 5} className="px-5 py-12 text-center text-sm text-slate-500">{loadingInvoices ? "Chargement des Factures..." : providerId ? "Aucune facture disponible pour cette compagnie." : "Sélectionnez une compagnie d’assurance pour afficher les factures."}</td></tr> : null}</tbody>
         </table>
       </div>
       <ClientServerPagination
@@ -209,8 +209,8 @@ export function InvoiceCollectionForm({ providers, availableInvoices = [], avail
       />
     </section>
     <div className="flex flex-wrap items-center justify-between gap-3">
-      {collection && !collection.collected ? <button type="button" onClick={() => void remove()} disabled={pending} className="inline-flex items-center gap-2 rounded-lg border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="h-4 w-4" />Delete Collection</button> : <span />}
-      <button type="submit" disabled={pending || !selectedIds.length} className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">{pending ? "Saving..." : collection ? "Save Changes" : "Create Collection"}</button>
+      {collection && !collection.collected ? <button type="button" onClick={() => void remove()} disabled={pending} className="inline-flex items-center gap-2 rounded-lg border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="h-4 w-4" />Supprimer l&apos;Encaissement</button> : <span />}
+      <button type="submit" disabled={pending || !selectedIds.length} className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">{pending ? "Enregistrement..." : collection ? "Enregistrer les Modifications" : "Créer l'Encaissement"}</button>
     </div>
   </form>;
 }

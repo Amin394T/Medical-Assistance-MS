@@ -26,12 +26,12 @@ type CertificateDraft = {
 
 const certificateColumns = [
   ["type", "Type"],
-  ["startDate", "Start Date"],
-  ["dayCount", "Day Count"],
-  ["endDate", "End Date"],
-  ["compensationRate", "Compensation Rate"],
+  ["startDate", "Date de Début"],
+  ["dayCount", "Nombre de Jours"],
+  ["endDate", "Date de Fin"],
+  ["compensationRate", "Taux IPP"],
   ["observation", "Observation"],
-  ["filePath", "File"],
+  ["filePath", "Fichier"],
 ] as const;
 
 const inputClass = "h-9 w-full min-w-32 rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-800 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100";
@@ -55,7 +55,7 @@ export function MedicalCertificatesTable({ recordId, initialCertificates, readOn
     try {
       setCertificates(await listRecordMedicalCertificatesPage(recordId, { page, sort: nextSort.key, sortDesc: nextSort.desc }));
     } catch (error) {
-      notifyError(error, "Medical certificates could not be loaded.");
+      notifyError(error, "Les certificats médicaux n'ont pas pu être chargés.");
     } finally {
       setLoading(false);
     }
@@ -76,11 +76,11 @@ export function MedicalCertificatesTable({ recordId, initialCertificates, readOn
       if (draft.upload) formData.set("file", draft.upload);
       if (row && deletingIds.includes(row.id)) {
         await deleteMedicalCertificate(row.id);
-        notify("Medical certificate deleted.");
+        notify("Certificat médical supprimé.");
       } else {
         if (row) await updateMedicalCertificate(row.id, formData);
         else await createMedicalCertificate(recordId, formData);
-        notify(row ? "Medical certificate updated." : "Medical certificate created.");
+        notify(row ? "Certificat médical mis à jour." : "Certificat médical créé.");
       }
       if (row) {
         setDrafts((current) => omitKey(current, row.id));
@@ -91,7 +91,7 @@ export function MedicalCertificatesTable({ recordId, initialCertificates, readOn
       await loadCertificates(certificates.page);
       router.refresh();
     } catch (error) {
-      notifyError(error, "The medical certificate could not be saved.");
+      notifyError(error, "Le certificat médical n'a pas pu être enregistré.");
     } finally {
       setSaving(null);
     }
@@ -99,8 +99,8 @@ export function MedicalCertificatesTable({ recordId, initialCertificates, readOn
 
   return <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
     <div className="flex items-center justify-between gap-4 px-5 py-5">
-      <h2 className="text-xl font-bold text-teal-800">Medical Certificates</h2>
-      {!readOnly ? <button type="button" onClick={() => setNewCertificate(createCertificateDraft())} disabled={newCertificate !== null} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50"><SquarePlus className="h-3.5 w-3.5" />Create Certificate</button> : null}
+      <h2 className="text-xl font-bold text-teal-800">Certificats Médicaux</h2>
+      {!readOnly ? <button type="button" onClick={() => setNewCertificate(createCertificateDraft())} disabled={newCertificate !== null} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50"><SquarePlus className="h-3.5 w-3.5" />Ajouter un Certificat</button> : null}
     </div>
     <div className="overflow-x-auto">
       <table className="w-full min-w-max border-collapse text-left text-sm">
@@ -114,10 +114,10 @@ export function MedicalCertificatesTable({ recordId, initialCertificates, readOn
             return <tr key={row.id} className={`transition-colors hover:bg-teal-50/40 ${deleting ? "bg-rose-50 text-rose-800" : ""}`}>
               <td className="whitespace-nowrap px-5 py-3 align-middle">{draft && !readOnly
                 ? <ActionButtons saving={saving === row.id} onSave={() => void saveCertificate(row)} onCancel={() => { setDrafts((current) => omitKey(current, row.id)); setDeletingIds((current) => current.filter((id) => id !== row.id)); }} onDelete={() => setDeletingIds((current) => [...current, row.id])} deleting={deleting} />
-                : !readOnly ? <button type="button" title="Edit" onClick={() => setDrafts((current) => ({ ...current, [row.id]: certificateDraftFromRow(row) }))} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:border-teal-300 hover:text-teal-700"><SquarePen className="h-4 w-4" /></button> : null}</td>
+                : !readOnly ? <button type="button" title="Modifier" onClick={() => setDrafts((current) => ({ ...current, [row.id]: certificateDraftFromRow(row) }))} className="rounded-md border border-slate-200 p-1.5 text-slate-600 hover:border-teal-300 hover:text-teal-700"><SquarePen className="h-4 w-4" /></button> : null}</td>
               {draft && !readOnly ? <CertificateFields draft={values} row={row} onChange={(patch) => setDrafts((current) => ({ ...current, [row.id]: updateCertificateDraft(values, patch) }))} /> : <CertificateCells row={row} />}
             </tr>;
-          }) : !newCertificate ? <tr><td colSpan={certificateColumns.length + 1} className="px-5 py-12 text-center text-sm text-slate-500">No medical certificates.</td></tr> : null}
+          }) : !newCertificate ? <tr><td colSpan={certificateColumns.length + 1} className="px-5 py-12 text-center text-sm text-slate-500">Aucun certificat médical.</td></tr> : null}
         </tbody>
       </table>
     </div>
@@ -131,14 +131,14 @@ function CertificateFields({ draft, row, onChange }: {
   onChange: (patch: Partial<CertificateDraft>) => void;
 }) {
   return <>
-    <td className="px-3 py-3"><select required value={draft.type} onChange={(event) => onChange({ type: event.target.value })} className={inputClass}><option value="">Select type</option>{certificateTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></td>
+    <td className="px-3 py-3"><select required value={draft.type} onChange={(event) => onChange({ type: event.target.value })} className={inputClass}><option value="">Sélectionner un Type</option>{certificateTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></td>
     <td className="px-3 py-3"><input type="date" required value={draft.startDate} onChange={(event) => onChange({ startDate: event.target.value })} className={inputClass} /></td>
     <td className="px-3 py-3"><input type="number" min="0" step="1" required value={draft.dayCount} onChange={(event) => onChange({ dayCount: event.target.value })} className={inputClass} /></td>
     <td className="px-3 py-3"><input type="date" readOnly value={draft.endDate} className={`${inputClass} bg-slate-100`} /></td>
     <td className="px-3 py-3"><input type="number" min="0" step="0.01" value={draft.compensationRate} onChange={(event) => onChange({ compensationRate: event.target.value })} className={inputClass} /></td>
     <td className="px-3 py-3"><input value={draft.observation} onChange={(event) => onChange({ observation: event.target.value })} className={inputClass} /></td>
     <td className="min-w-56 px-3 py-3">
-      {row?.filePath ? <CertificateFileLink row={row} /> : <span className="text-slate-500">No file</span>}
+      {row?.filePath ? <CertificateFileLink row={row} /> : <span className="text-slate-500">Aucun Fichier</span>}
       <input type="file" accept="image/jpeg,image/png" onChange={(event) => onChange({ upload: event.target.files?.[0] ?? null })} className="mt-2 block w-full text-xs text-slate-600 file:mr-2 file:rounded-md file:border-0 file:bg-teal-50 file:px-2 file:py-1 file:font-semibold file:text-teal-700" />
       {draft.upload ? <span className="mt-1 block truncate text-xs text-slate-500">{draft.upload.name}</span> : null}
     </td>
@@ -206,5 +206,5 @@ function certificateValues(draft: CertificateDraft) {
 
 const certificateTypes = [
   ["INIT", "Initial"], ["PROL", "Prolongation"], ["AGGR", "Aggravation"],
-  ["ABLA", "Ablation"], ["RECO", "Recovery"], ["WORK", "Return"], ["RELA", "Relapse"],
+  ["ABLA", "Ablation"], ["RECO", "Guérison"], ["WORK", "Reprise"], ["RELA", "Rechute"],
 ] as const;
